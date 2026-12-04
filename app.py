@@ -929,9 +929,17 @@ else:
             else:
                 author_str = "👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>Available via study DOI</span>"
 
-            acc_display = accession_raw if accession_raw != "Not reported" else "Not deposited"
-            tax_display = taxonomy if taxonomy != "Not reported" else "Unclassified"
-            genomic_str = f"🧬 <span class='meta-key'>Accession:</span> <span class='meta-val'>{acc_display}</span> &nbsp;·&nbsp; 🏷️ <span class='meta-key'>Taxonomy:</span> <span class='meta-val'>{tax_display}</span>"
+            def is_reported(val):
+                if val is None or pd.isna(val):
+                    return False
+                return str(val).strip().lower() not in ["not reported", "not deposited", "unclassified", "nan", "none", "-", ""]
+
+            genomic_parts = []
+            if is_reported(accession_raw):
+                genomic_parts.append(f"🧬 <span class='meta-key'>Accession:</span> <span class='meta-val'>{accession_raw}</span>")
+            if is_reported(taxonomy):
+                genomic_parts.append(f"🏷️ <span class='meta-key'>Taxonomy:</span> <span class='meta-val'>{taxonomy}</span>")
+            genomic_line_html = f'<div class="card-meta-line">{" &nbsp;·&nbsp; ".join(genomic_parts)}</div>' if genomic_parts else ""
 
             # Virology & Growth Parameters for in-card drawer
             temp = row.get("Optimal Temperature (°C)", "Not reported")
@@ -961,6 +969,36 @@ else:
                 '</svg>'
             )
 
+            detail_fields = [
+                ("Optimal Temp", temp, False),
+                ("Optimal pH", ph_val, False),
+                ("Burst Kinetics", burst, False),
+                ("Latent Period", latent, False),
+                ("Taxonomy", taxonomy, False),
+                ("Structural Similarity", similarity, False),
+                ("Genome Size", g_size, False),
+                ("GC Content", gc_val, False),
+                ("Optimal MOI", moi_val, False),
+                ("DOI Reference", doi_raw, False),
+                ("TEM Morphology", morphology, True),
+                ("Plaque Shape", plaque_char, True),
+                ("Isolation Lab / Location", location, True),
+                ("Sample Source", sample_src, False),
+            ]
+            detail_items_html = "".join(
+                f'<div class="details-item{" details-item-wide" if wide else ""}"><span class="details-label">{label}</span><span class="details-val">{val}</span></div>'
+                for label, val, wide in detail_fields
+                if is_reported(val)
+            )
+            details_drawer_html = (
+                f'<details class="card-details-drawer">'
+                f'<summary>🔬 View Lab Kinetics & Virology Parameters</summary>'
+                f'<div class="card-details-content">'
+                f'<div class="details-grid">{detail_items_html}</div>'
+                f'</div>'
+                f'</details>'
+            ) if detail_items_html else ""
+
             card_html = (
                 f'<div class="clinician-card">'
                 f'<div class="card-top-row">'
@@ -971,34 +1009,14 @@ else:
                 f'<div><span class="badge {badge_class}">{badge_text}</span></div>'
                 f'</div>'
                 f'<div class="card-meta-line">{author_str}</div>'
-                f'<div class="card-meta-line">{genomic_str}</div>'
+                f'{genomic_line_html}'
                 f'<div class="card-actions-row">'
                 f'{contact_btn_html}'
                 f'{doi_btn_html}'
                 f'{orcid_btn_html}'
                 f'{ncbi_btn_html}'
                 f'</div>'
-                f'<details class="card-details-drawer">'
-                f'<summary>🔬 View Lab Kinetics & Virology Parameters</summary>'
-                f'<div class="card-details-content">'
-                f'<div class="details-grid">'
-                f'<div class="details-item"><span class="details-label">Optimal Temp</span><span class="details-val">{temp}</span></div>'
-                f'<div class="details-item"><span class="details-label">Optimal pH</span><span class="details-val">{ph_val}</span></div>'
-                f'<div class="details-item"><span class="details-label">Burst Kinetics</span><span class="details-val">{burst}</span></div>'
-                f'<div class="details-item"><span class="details-label">Latent Period</span><span class="details-val">{latent}</span></div>'
-                f'<div class="details-item"><span class="details-label">Taxonomy</span><span class="details-val">{taxonomy}</span></div>'
-                f'<div class="details-item"><span class="details-label">Structural Similarity</span><span class="details-val">{similarity}</span></div>'
-                f'<div class="details-item"><span class="details-label">Genome Size</span><span class="details-val">{g_size}</span></div>'
-                f'<div class="details-item"><span class="details-label">GC Content</span><span class="details-val">{gc_val}</span></div>'
-                f'<div class="details-item"><span class="details-label">Optimal MOI</span><span class="details-val">{moi_val}</span></div>'
-                f'<div class="details-item"><span class="details-label">DOI Reference</span><span class="details-val">{doi_raw}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">TEM Morphology</span><span class="details-val">{morphology}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Plaque Shape</span><span class="details-val">{plaque_char}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Isolation Lab / Location</span><span class="details-val">{location}</span></div>'
-                f'<div class="details-item"><span class="details-label">Sample Source</span><span class="details-val">{sample_src}</span></div>'
-                f'</div>'
-                f'</div>'
-                f'</details>'
+                f'{details_drawer_html}'
                 f'</div>'
             )
             st.markdown(card_html, unsafe_allow_html=True)
