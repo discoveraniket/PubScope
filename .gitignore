@@ -3,3 +3,4 @@ __pycache__/
 *.py[cod]
 *$py.class
 .streamlit/secrets.toml
+.~lock.LitSift_Extracted_Dataset.csv#
