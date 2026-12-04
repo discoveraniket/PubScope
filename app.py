@@ -786,7 +786,7 @@ if is_dirty:
             on_change=on_search_change
         )
     with s_col2:
-        st.button("✕ Clear", key="clear_dirty_search_btn", on_click=reset_search, use_container_width=True)
+        st.button("✕ Clear", key="clear_dirty_search_btn", on_click=reset_search, width="stretch")
 else:
     st.selectbox(
         "Search keywords",
@@ -1031,10 +1031,10 @@ else:
                 data=csv_matches,
                 file_name=f"PhageScope_{active_query}_candidates.csv",
                 mime="text/csv",
-                use_container_width=True
+                width="stretch"
             )
         with dl_col2:
-            if st.button("← Back to Search", key="back_to_search_btn", use_container_width=True):
+            if st.button("← Back to Search", key="back_to_search_btn", width="stretch"):
                 st.session_state["selected_query"] = None
                 st.rerun()
 
@@ -1055,4 +1055,4 @@ else:
                 template=plotly_template
             )
             fig_hosts.update_layout(yaxis=dict(autorange="reversed"), margin=dict(l=10, r=10, t=35, b=20), height=300)
-            st.plotly_chart(fig_hosts, use_container_width=True)
+            st.plotly_chart(fig_hosts, width="stretch")
