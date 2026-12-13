@@ -728,16 +728,22 @@ def normalize_phage_type(val):
         return "Not reported"
     return s.capitalize()
 
+def is_reported(val) -> bool:
+    """Return True when a field contains a meaningful reported value."""
+    if pd.isna(val):
+        return False
+    s = str(val).strip().lower()
+    if not s or s in {"nan", "none", "-", "<na>", "n/a", "na"}:
+        return False
+    return not (s.startswith("not reported") or s.startswith("not deposited"))
+
 def parse_host_species(val) -> list[str]:
     """Normalize single or bulleted multi-line host species strings into a clean list."""
-    if pd.isna(val):
-        return ["Unspecified Host"]
+    if not is_reported(val):
+        return []
     s = str(val).strip()
-    if not s or s.lower() in ["not reported", "-", "none", "nan"]:
-        return ["Unspecified Host"]
     parts = [re.sub(r'^[\s•\-\*]+', '', p).strip() for p in re.split(r'[\n;]+|•', s)]
-    cleaned = [p for p in parts if p]
-    return cleaned if cleaned else ["Unspecified Host"]
+    return [p for p in parts if p]
 
 def format_doi_url(val):
     if pd.isna(val):
@@ -1088,13 +1094,18 @@ else:
         # Render Phage Cards (Minimalist, Clinician-Researcher Bridge Design)
         for idx, row in page_records.iterrows():
             phage_name = str(row.get("Phage Name", "Unnamed Phage")).strip()
-            host_list = parse_host_species(row.get("Host Bacterial Species", "Unspecified Host"))
-            host_name_plain = ", ".join(host_list)
-            host_chips_html = "".join(f'<span class="host-chip">{html.escape(h)}</span>' for h in host_list)
+            host_list = parse_host_species(row.get("Host Bacterial Species", ""))
+            host_name_plain = ", ".join(host_list) if host_list else "the target bacterial pathogen"
+            host_row_html = (
+                '<div class="host-row"><span class="host-row-label">Host</span>'
+                + "".join(f'<span class="host-chip">{html.escape(h)}</span>' for h in host_list)
+                + '</div>'
+                if host_list else ""
+            )
 
             challenge_host = str(row.get("Experimental / Challenge Host", "Not reported")).strip()
             p_type = row.get("Phage_Type_Clean", "Not reported")
-            badge_text = p_type
+            badge_html = f'<div><span class="badge">{html.escape(p_type)}</span></div>' if is_reported(p_type) else ""
 
             location = str(row.get("Place of Sample collection", "Not reported")).strip()
             sample_src = str(row.get("Phage isolation Sample", "Not reported")).strip()
@@ -1105,13 +1116,13 @@ else:
             acc_display = format_genbank_accession(accession_raw)
 
             raw_author = str(row.get("Corresponding Author", "")).strip()
-            author_name = raw_author if raw_author.lower() not in ["not reported", "nan", "none", "-", ""] else ""
+            author_name = raw_author if is_reported(raw_author) else ""
 
             raw_inst = str(row.get("Author Institution", "")).strip()
-            author_inst = raw_inst if raw_inst.lower() not in ["not reported", "nan", "none", "-", ""] else ""
+            author_inst = raw_inst if is_reported(raw_inst) else ""
 
             author_orcid = str(row.get("Author ORCID", "")).strip()
-            if author_orcid.lower() in ["not reported", "nan", "none", "-"]:
+            if not is_reported(author_orcid):
                 author_orcid = ""
             orcid_inline = (
                 f'<a href="{html.escape(author_orcid, quote=True)}" target="_blank" class="orcid-link">ORCID ↗</a>'
@@ -1120,12 +1131,12 @@ else:
             )
 
             raw_tax = str(row.get("Phage Taxonomy", "")).strip()
-            taxonomy = raw_tax if raw_tax.lower() not in ["not reported", "nan", "none", "-", ""] else "Not reported"
+            taxonomy = raw_tax if is_reported(raw_tax) else "Not reported"
 
             # Check if author email column is in dataset (ready for user's updated CSV)
             author_email = ""
             for em_col in ["Author Email", "Email", "Contact Email", "Corresponding Author Email"]:
-                if em_col in row and pd.notna(row[em_col]) and str(row[em_col]).strip() not in ["Not reported", "-", ""]:
+                if em_col in row and is_reported(row[em_col]):
                     author_email = str(row[em_col]).strip()
                     break
 
@@ -1160,23 +1171,28 @@ else:
                 f'</div>'
             )
 
-            # GenBank & direct clinician actions block (right column)
-            if genbank_url and acc_display != "Not deposited":
-                acc_html = f'<a href="{html.escape(genbank_url, quote=True)}" target="_blank" class="accession-chip">{html.escape(acc_display)} ↗</a>'
-            else:
-                acc_html = f'<span class="accession-muted">{html.escape(acc_display)}</span>'
+            # GenBank & direct clinician actions block (right column; omit GenBank if unreported)
+            genbank_block_html = ""
+            if is_reported(acc_display):
+                if genbank_url:
+                    acc_html = f'<a href="{html.escape(genbank_url, quote=True)}" target="_blank" class="accession-chip">{html.escape(acc_display)} ↗</a>'
+                else:
+                    acc_html = f'<span class="accession-muted">{html.escape(acc_display)}</span>'
+                genbank_block_html = (
+                    f'<div class="meta-block">'
+                    f'<span class="meta-block-label">GenBank Accession</span>'
+                    f'<div>{acc_html}</div>'
+                    f'</div>'
+                )
 
             genomic_actions_block_html = (
                 f'<div class="meta-block-right">'
-                f'<div class="meta-block">'
-                f'<span class="meta-block-label">GenBank Accession</span>'
-                f'<div>{acc_html}</div>'
-                f'</div>'
+                f'{genbank_block_html}'
                 f'<div class="card-actions-row">{contact_btn_html}{doi_btn_html}</div>'
                 f'</div>'
             )
 
-            # Virology & Growth Parameters for in-card drawer (all 14 items preserved)
+            # Virology & Growth Parameters for in-card drawer (dynamically skip unreported fields)
             temp = strip_unit_suffix(row.get("Optimal Temperature (°C)", "Not reported"), r'\s*°?\s*C\b')
             ph_val = row.get("Optimal pH", "Not reported")
             burst = format_burst_size(row.get("Burst size (phage/infected bacterium)", "Not reported"))
@@ -1188,40 +1204,54 @@ else:
             gc_val = strip_unit_suffix(row.get("Phage GC content (%)", "Not reported"), r'\s*%')
             moi_val = row.get("Optimal MOI", "Not reported")
 
+            drawer_fields = [
+                ("Optimal Temperature (°C)", temp, False),
+                ("Optimal pH", ph_val, False),
+                ("Burst Size (PFU/cell)", burst, False),
+                ("Latent Period (min)", latent, False),
+                ("Optimal MOI", moi_val, False),
+                ("Challenge Host", challenge_host, False),
+                ("Taxonomy", taxonomy, False),
+                ("Structural Similarity", similarity, False),
+                ("Genome Size (bp)", g_size, False),
+                ("GC Content (%)", gc_val, False),
+                ("Capsid / TEM Morphology", morphology, True),
+                ("Plaque Morphology", plaque_char, True),
+                ("Sample Collection Location", location, True),
+                ("Isolation Source", sample_src, False),
+            ]
+            drawer_items_html = "".join(
+                f'<div class="details-item{" details-item-wide" if is_wide else ""}">'
+                f'<span class="details-label">{html.escape(label)}</span>'
+                f'<span class="details-val">{html.escape(str(val))}</span>'
+                f'</div>'
+                for label, val, is_wide in drawer_fields
+                if is_reported(val)
+            )
+            drawer_html = (
+                f'<details class="card-details-drawer">'
+                f'<summary>{chevron_icon_svg}{flask_icon_svg}<span>Lab Kinetics &amp; Virology Parameters</span></summary>'
+                f'<div class="card-details-content">'
+                f'<div class="details-grid">{drawer_items_html}</div>'
+                f'</div>'
+                f'</details>'
+                if drawer_items_html else ""
+            )
+
             card_html = (
                 f'<div class="clinician-card">'
                 f'<div class="card-top-row">'
                 f'<div>'
                 f'<div class="card-phage-title">{phage_icon_svg}<span>{html.escape(phage_name)}</span></div>'
-                f'<div class="host-row"><span class="host-row-label">Host</span>{host_chips_html}</div>'
+                f'{host_row_html}'
                 f'</div>'
-                f'<div><span class="badge">{html.escape(badge_text)}</span></div>'
+                f'{badge_html}'
                 f'</div>'
                 f'<div class="card-meta-grid">'
                 f'{author_block_html}'
                 f'{genomic_actions_block_html}'
                 f'</div>'
-                f'<details class="card-details-drawer">'
-                f'<summary>{chevron_icon_svg}{flask_icon_svg}<span>Lab Kinetics &amp; Virology Parameters</span></summary>'
-                f'<div class="card-details-content">'
-                f'<div class="details-grid">'
-                f'<div class="details-item"><span class="details-label">Optimal Temperature (°C)</span><span class="details-val">{html.escape(str(temp))}</span></div>'
-                f'<div class="details-item"><span class="details-label">Optimal pH</span><span class="details-val">{html.escape(str(ph_val))}</span></div>'
-                f'<div class="details-item"><span class="details-label">Burst Size (PFU/cell)</span><span class="details-val">{html.escape(str(burst))}</span></div>'
-                f'<div class="details-item"><span class="details-label">Latent Period (min)</span><span class="details-val">{html.escape(str(latent))}</span></div>'
-                f'<div class="details-item"><span class="details-label">Optimal MOI</span><span class="details-val">{html.escape(str(moi_val))}</span></div>'
-                f'<div class="details-item"><span class="details-label">Challenge Host</span><span class="details-val">{html.escape(challenge_host)}</span></div>'
-                f'<div class="details-item"><span class="details-label">Taxonomy</span><span class="details-val">{html.escape(taxonomy)}</span></div>'
-                f'<div class="details-item"><span class="details-label">Structural Similarity</span><span class="details-val">{html.escape(str(similarity))}</span></div>'
-                f'<div class="details-item"><span class="details-label">Genome Size (bp)</span><span class="details-val">{html.escape(str(g_size))}</span></div>'
-                f'<div class="details-item"><span class="details-label">GC Content (%)</span><span class="details-val">{html.escape(str(gc_val))}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Capsid / TEM Morphology</span><span class="details-val">{html.escape(str(morphology))}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Plaque Morphology</span><span class="details-val">{html.escape(str(plaque_char))}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Sample Collection Location</span><span class="details-val">{html.escape(location)}</span></div>'
-                f'<div class="details-item"><span class="details-label">Isolation Source</span><span class="details-val">{html.escape(sample_src)}</span></div>'
-                f'</div>'
-                f'</div>'
-                f'</details>'
+                f'{drawer_html}'
                 f'</div>'
             )
             st.markdown(card_html, unsafe_allow_html=True)
