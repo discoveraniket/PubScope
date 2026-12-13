@@ -15,23 +15,22 @@ The current dataset showcases phenotypic, genomic, morphological, and physiologi
 
 ## Local Development
 
-### Windows Setup (PowerShell)
-Always use the project's virtual environment (`.venv`):
+Create a virtual environment and install dependencies from `requirements.txt`:
 
-```powershell
-# In PowerShell:
-& .venv\Scripts\streamlit.exe run app.py
+**Linux / macOS:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+.venv/bin/streamlit run app.py
 ```
 
-The application will be accessible at `http://localhost:8501`.
-
-### Linux/macOS Setup (Bash/Zsh)
-Always use the project's virtual environment (`.venv`):
-
-```bash
-# In Bash/Zsh:
-source .venv/bin/activate
-streamlit run app.py
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+.venv\Scripts\streamlit.exe run app.py
 ```
 
 The application will be accessible at `http://localhost:8501`.
@@ -49,4 +48,4 @@ The application will be accessible at `http://localhost:8501`.
 ### 2. Render.com
 1. Create a new **Web Service** on [Render](https://render.com) linked to your GitHub repo.
 2. Build Command: `pip install -r requirements.txt`
-3. Start Command: `streamlit run app.py --server.port $PORT --server.address 0.0.0.0``
+3. Start Command: `streamlit run app.py --server.port $PORT --server.address 0.0.0.0`

@@ -337,22 +337,15 @@ st.markdown(f"""
     /* Badges */
     .badge {{
         display: inline-block;
-        padding: 3px 9px;
+        padding: 3px 10px;
         border-radius: 9999px;
         font-size: 0.76rem;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: 0.02em;
         white-space: nowrap;
-    }}
-    .badge-lytic {{ 
-        background-color: var(--accent-green-bg); 
-        color: var(--accent-green); 
-        border: 1px solid var(--accent-green); 
-    }}
-    .badge-other {{ 
-        background-color: rgba(148, 163, 184, 0.18); 
-        color: #64748b; 
-        border: 1px solid rgba(148, 163, 184, 0.3); 
+        background-color: var(--stat-bg);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
     }}
 
     /* Card Metadata Lines (Direct, no inner box) */
@@ -633,6 +626,38 @@ def extract_accession_link(val):
         return f"https://www.ncbi.nlm.nih.gov/bioproject/{match_prj.group(1)}"
     return None
 
+def format_genbank_accession(val):
+    """Return a clean GenBank accession label when present in mixed BioProject/GenBank strings."""
+    if pd.isna(val):
+        return "Not deposited"
+    s = str(val).strip()
+    if not s or s.lower() in ["not reported", "-", "none"]:
+        return "Not deposited"
+    match_acc = re.search(r'\b([A-Z]{1,2}[0-9]{5,8}(?:\.[0-9]+)?)\b', s)
+    if match_acc:
+        return match_acc.group(1)
+    return s
+
+def strip_unit_suffix(val, pattern):
+    """Remove redundant unit text when the field label already specifies the unit."""
+    if pd.isna(val):
+        return "Not reported"
+    s = str(val).strip()
+    if not s or s.lower() in ["not reported", "-", "none"]:
+        return "Not reported"
+    cleaned = re.sub(pattern, "", s, flags=re.IGNORECASE).strip()
+    return cleaned if cleaned else s
+
+def format_burst_size(val):
+    """Standardize burst size units (PFU/cell) and remove redundant unit text."""
+    if pd.isna(val):
+        return "Not reported"
+    s = str(val).strip()
+    if not s or s.lower() in ["not reported", "-", "none"]:
+        return "Not reported"
+    cleaned = re.sub(r'\s*(?:PFU\s*/\s*cell|PFU\s+per\s+cell|phages?\s*/\s*cell)\b', '', s, flags=re.IGNORECASE).strip()
+    return cleaned if cleaned else s
+
 @st.cache_data
 def load_data(csv_path: str = "LitSift_Extracted_Dataset.csv"):
     df = pd.read_csv(csv_path, encoding="utf-8", encoding_errors="replace")
@@ -685,13 +710,25 @@ if st.button(current_icon, key="theme_cycle_btn", help=f"Theme: {theme_mode} · 
 
 
 # ---------------------------------------------------------
-# AUTO-SUGGESTIONS DICTIONARY (Pathogens, Phages, Locations, Samples, Accessions)
+# AUTO-SUGGESTIONS DICTIONARY (Normalized Hosts, Phages, Accessions, Authors, Locations)
 # ---------------------------------------------------------
-hosts = sorted([h.strip() for h in df['Host Bacterial Species'].dropna().unique() if h.strip() and not h.startswith('Not')])
+hosts_raw = [h.strip() for h in df['Host Bacterial Species'].dropna().unique() if h.strip() and not h.startswith('Not')]
+hosts = []
+for h_entry in hosts_raw:
+    for part in re.split(r'[\n•]+', h_entry):
+        cleaned_h = part.strip()
+        if cleaned_h and not cleaned_h.startswith('Not'):
+            hosts.append(cleaned_h)
+hosts = sorted(set(hosts))
+
 phages = sorted([p.strip() for p in df['Phage Name'].dropna().unique() if p.strip() and not p.startswith('Not')])
 places = sorted([pl.strip() for pl in df['Place of Sample collection'].dropna().unique() if pl.strip() and not pl.startswith('Not')])
 samples = sorted([s.strip() for s in df['Phage isolation Sample'].dropna().unique() if s.strip() and not s.startswith('Not')])
-accessions = sorted([a.strip() for a in df['Phage Genome Accession/Bioproject'].dropna().unique() if a.strip() and not a.startswith('Not')])
+accessions = sorted({
+    format_genbank_accession(a)
+    for a in df['Phage Genome Accession/Bioproject'].dropna().unique()
+    if format_genbank_accession(a) != "Not deposited"
+})
 authors = sorted([a.strip() for a in df['Corresponding Author'].dropna().unique() if a.strip() and not a.startswith('Not')]) if 'Corresponding Author' in df.columns else []
 institutions = sorted([i.strip() for i in df['Author Institution'].dropna().unique() if i.strip() and not i.startswith('Not')]) if 'Author Institution' in df.columns else []
 common_keywords = ["Sewage", "India", "Manipal", "Mumbai", "Pune", "River water", "Hospital effluent", "Lytic", "MDR", "Capsid"]
@@ -749,7 +786,7 @@ else:
     </div>
     """, unsafe_allow_html=True)
 
-# Google-Style Suggestions Search Box (with Clear Button ONLY when dirty)
+# Autocomplete Suggestions Search Box (with Clear Button ONLY when dirty)
 def reset_search():
     st.session_state["selected_query"] = None
     st.session_state["autocomplete_search"] = None
@@ -767,9 +804,11 @@ if current_selection == "__ALL__":
 
 is_dirty = bool(current_selection)
 
-# Make sure autocomplete_search in session_state is synced with current_selection
+# Sync autocomplete_search in session_state with current_selection
 if st.session_state.get("autocomplete_search") != current_selection:
     st.session_state["autocomplete_search"] = current_selection
+
+search_placeholder = "🔍 Search by host bacteria, phage, GenBank accession, location, or keyword..."
 
 if is_dirty:
     s_col1, s_col2 = st.columns([5.2, 1.0], vertical_alignment="center")
@@ -778,22 +817,22 @@ if is_dirty:
             "Search keywords",
             options=search_suggestions,
             index=search_suggestions.index(current_selection) if current_selection in search_suggestions else None,
-            placeholder="🔍 Search by pathogen, phage, accession, location, or any keyword...",
-            accept_new_options=True,
+            placeholder=search_placeholder,
+            accept_new_options=False,
             filter_mode="fuzzy",
             label_visibility="collapsed",
             key="autocomplete_search",
             on_change=on_search_change
         )
     with s_col2:
-        st.button("✕ Clear", key="clear_dirty_search_btn", on_click=reset_search, width="stretch")
+        st.button("✕ Clear", key="clear_dirty_search_btn", on_click=reset_search, use_container_width=True)
 else:
     st.selectbox(
         "Search keywords",
         options=search_suggestions,
         index=None,
-        placeholder="🔍 Search by pathogen, phage, accession, location, or any keyword...",
-        accept_new_options=True,
+        placeholder=search_placeholder,
+        accept_new_options=False,
         filter_mode="fuzzy",
         label_visibility="collapsed",
         key="autocomplete_search",
@@ -818,7 +857,7 @@ if not is_searching:
         Search peer-reviewed bacteriophages by bacterial pathogen, accession, or keyword to find <b>where and whom to contact</b> to acquire live phage samples or MTAs.
     </div>
     <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border-color); opacity: 0.85;">
-        Curated across peer-reviewed studies on clinical MDR isolates · Direct DOI author links & NCBI GenBank accessions
+        Curated across peer-reviewed studies on clinical MDR isolates · Direct DOI author links & GenBank accessions
     </div>
     """, unsafe_allow_html=True)
 
@@ -836,8 +875,12 @@ else:
         st.markdown(f"<div style='font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: var(--text-main);'>Showing <b>{len(filtered_df)}</b> candidate phages for: <span style='color: #0284c7;'>`{active_query}`</span></div>", unsafe_allow_html=True)
 
     if filtered_df.empty:
-        st.warning(f"No phages found matching `{active_query}`.")
-        st.info("💡 **Clinical Tip**: Try searching the genus name (e.g. *Pseudomonas*, *Klebsiella*) or broader keywords like *India*, *Sewage*.")
+        st.info(f"No phages found matching `{active_query}`. Try selecting another host bacteria, phage, or GenBank accession from the suggestions.")
+        empty_col1, empty_col2 = st.columns(2)
+        with empty_col1:
+            st.button("✕ Clear Search", key="empty_clear_btn", on_click=reset_search, use_container_width=True)
+        with empty_col2:
+            st.button(f"🔍 Browse All {len(df)} Phages", key="empty_browse_all_btn", on_click=set_browse_all, use_container_width=True)
     else:
         # Pagination
         PAGE_SIZE = 8
@@ -866,17 +909,17 @@ else:
         for idx, row in page_records.iterrows():
             phage_name = row.get("Phage Name", "Unnamed Phage")
             host_name = row.get("Host Bacterial Species", "Unspecified Host")
-            challenge_host = row.get("Experimental / Challenge Host", "")
+            challenge_host = row.get("Experimental / Challenge Host", "Not reported")
             p_type = row.get("Phage_Type_Clean", "Not reported")
-            badge_class = "badge-lytic" if p_type == "Lytic" else "badge-other"
-            badge_text = "✓ Lytic" if p_type == "Lytic" else f"⚠️ {p_type}"
+            badge_text = p_type
 
             location = row.get("Place of Sample collection", "Not reported")
             sample_src = row.get("Phage isolation Sample", "Not reported")
             doi_url = row.get("DOI_URL")
             doi_raw = row.get("Article DOI", "")
-            ncbi_url = row.get("NCBI_URL")
+            genbank_url = row.get("NCBI_URL")
             accession_raw = row.get("Phage Genome Accession/Bioproject", "Not reported")
+            acc_display = format_genbank_accession(accession_raw)
 
             raw_author = str(row.get("Corresponding Author", "")).strip()
             author_name = raw_author if raw_author.lower() not in ["not reported", "nan", "none", "-", ""] else ""
@@ -887,6 +930,11 @@ else:
             author_orcid = str(row.get("Author ORCID", "")).strip()
             if author_orcid.lower() in ["not reported", "nan", "none", "-"]:
                 author_orcid = ""
+            orcid_inline = (
+                f' (<a href="{author_orcid}" target="_blank" style="color: var(--tab-active); text-decoration: none;">ORCID ↗</a>)'
+                if author_orcid and author_orcid.startswith("http")
+                else ""
+            )
 
             raw_tax = str(row.get("Phage Taxonomy", "")).strip()
             taxonomy = raw_tax if raw_tax.lower() not in ["not reported", "nan", "none", "-", ""] else "Not reported"
@@ -914,43 +962,33 @@ else:
 
             contact_btn_html = f'<a href="{mailto_link}" class="contact-cta-button">✉️ Contact Author</a>'
             doi_btn_html = f'<a href="{doi_url}" target="_blank" class="secondary-link-btn">📄 DOI ↗</a>' if doi_url else ''
-            orcid_btn_html = f'<a href="{author_orcid}" target="_blank" class="secondary-link-btn">🆔 ORCID ↗</a>' if author_orcid and str(author_orcid).startswith("http") else ''
-            ncbi_btn_html = f'<a href="{ncbi_url}" target="_blank" class="secondary-link-btn">🧬 NCBI ↗</a>' if ncbi_url else ''
 
-            challenge_str = f" · <span style='font-style: italic; color: var(--text-muted); font-size: 0.88rem;'>Challenge: {challenge_host}</span>" if challenge_host and challenge_host != 'Not reported' else ""
-
-            # Primary relevant meta lines: 1) Corresponding Author & Institution, 2) GenBank Accession & Taxonomy
+            # Primary relevant meta lines: 1) Corresponding Author (+ ORCID inline) & Institution, 2) GenBank Accession
             if author_name and author_inst:
-                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>{author_name}</span> · <span style='color: var(--text-muted);'>{author_inst}</span>"
+                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>{author_name}{orcid_inline}</span> · <span style='color: var(--text-muted);'>{author_inst}</span>"
             elif author_name:
-                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>{author_name}</span>"
+                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>{author_name}{orcid_inline}</span>"
             elif author_inst:
-                author_str = f"🏛️ <span class='meta-key'>Institution:</span> <span class='meta-val'>{author_inst}</span>"
+                author_str = f"🏛️ <span class='meta-key'>Institution:</span> <span class='meta-val'>{author_inst}{orcid_inline}</span>"
             else:
-                author_str = "👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>Available via study DOI</span>"
+                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>Available via study DOI{orcid_inline}</span>"
 
-            def is_reported(val):
-                if val is None or pd.isna(val):
-                    return False
-                return str(val).strip().lower() not in ["not reported", "not deposited", "unclassified", "nan", "none", "-", ""]
-
-            genomic_parts = []
-            if is_reported(accession_raw):
-                genomic_parts.append(f"🧬 <span class='meta-key'>Accession:</span> <span class='meta-val'>{accession_raw}</span>")
-            if is_reported(taxonomy):
-                genomic_parts.append(f"🏷️ <span class='meta-key'>Taxonomy:</span> <span class='meta-val'>{taxonomy}</span>")
-            genomic_line_html = f'<div class="card-meta-line">{" &nbsp;·&nbsp; ".join(genomic_parts)}</div>' if genomic_parts else ""
+            if genbank_url and acc_display != "Not deposited":
+                acc_html = f'<a href="{genbank_url}" target="_blank" style="color: var(--tab-active); text-decoration: none;">{acc_display} ↗</a>'
+            else:
+                acc_html = acc_display
+            genomic_str = f"🧬 <span class='meta-key'>GenBank Accession:</span> <span class='meta-val'>{acc_html}</span>"
 
             # Virology & Growth Parameters for in-card drawer
-            temp = row.get("Optimal Temperature (°C)", "Not reported")
+            temp = strip_unit_suffix(row.get("Optimal Temperature (°C)", "Not reported"), r'\s*°?\s*C\b')
             ph_val = row.get("Optimal pH", "Not reported")
-            burst = row.get("Burst size (phage/infected bacterium)", "Not reported")
-            latent = row.get("Latent period (min)", "Not reported")
+            burst = format_burst_size(row.get("Burst size (phage/infected bacterium)", "Not reported"))
+            latent = strip_unit_suffix(row.get("Latent period (min)", "Not reported"), r'\s*(?:min|minutes?)\b')
             plaque_char = row.get("Phage's Plaque characteristics/Shape", "Not reported")
             morphology = row.get("Phage TEM dimensions/Capsid morphology", "Not reported")
             similarity = row.get("Phage TEM shows structural similarity with", "Not reported")
-            g_size = row.get("Phage Genome size (bp)", "Not reported")
-            gc_val = row.get("Phage GC content (%)", "Not reported")
+            g_size = strip_unit_suffix(row.get("Phage Genome size (bp)", "Not reported"), r'\s*bp\b')
+            gc_val = strip_unit_suffix(row.get("Phage GC content (%)", "Not reported"), r'\s*%')
             moi_val = row.get("Optimal MOI", "Not reported")
 
             phage_icon_svg = (
@@ -969,54 +1007,42 @@ else:
                 '</svg>'
             )
 
-            detail_fields = [
-                ("Optimal Temp", temp, False),
-                ("Optimal pH", ph_val, False),
-                ("Burst Kinetics", burst, False),
-                ("Latent Period", latent, False),
-                ("Taxonomy", taxonomy, False),
-                ("Structural Similarity", similarity, False),
-                ("Genome Size", g_size, False),
-                ("GC Content", gc_val, False),
-                ("Optimal MOI", moi_val, False),
-                ("DOI Reference", doi_raw, False),
-                ("TEM Morphology", morphology, True),
-                ("Plaque Shape", plaque_char, True),
-                ("Isolation Lab / Location", location, True),
-                ("Sample Source", sample_src, False),
-            ]
-            detail_items_html = "".join(
-                f'<div class="details-item{" details-item-wide" if wide else ""}"><span class="details-label">{label}</span><span class="details-val">{val}</span></div>'
-                for label, val, wide in detail_fields
-                if is_reported(val)
-            )
-            details_drawer_html = (
-                f'<details class="card-details-drawer">'
-                f'<summary>🔬 View Lab Kinetics & Virology Parameters</summary>'
-                f'<div class="card-details-content">'
-                f'<div class="details-grid">{detail_items_html}</div>'
-                f'</div>'
-                f'</details>'
-            ) if detail_items_html else ""
-
             card_html = (
                 f'<div class="clinician-card">'
                 f'<div class="card-top-row">'
                 f'<div>'
                 f'<div class="card-phage-title">{phage_icon_svg}<span>{phage_name}</span></div>'
-                f'<div class="target-pathogen-title"><span class="meta-key">Target Pathogen:</span> <b>{host_name}</b>{challenge_str}</div>'
+                f'<div class="target-pathogen-title"><span class="meta-key">Host Bacteria:</span> <b>{host_name}</b></div>'
                 f'</div>'
-                f'<div><span class="badge {badge_class}">{badge_text}</span></div>'
+                f'<div><span class="badge">{badge_text}</span></div>'
                 f'</div>'
                 f'<div class="card-meta-line">{author_str}</div>'
-                f'{genomic_line_html}'
+                f'<div class="card-meta-line">{genomic_str}</div>'
                 f'<div class="card-actions-row">'
                 f'{contact_btn_html}'
                 f'{doi_btn_html}'
-                f'{orcid_btn_html}'
-                f'{ncbi_btn_html}'
                 f'</div>'
-                f'{details_drawer_html}'
+                f'<details class="card-details-drawer">'
+                f'<summary>🔬 View Lab Kinetics & Virology Parameters</summary>'
+                f'<div class="card-details-content">'
+                f'<div class="details-grid">'
+                f'<div class="details-item"><span class="details-label">Optimal Temperature (°C)</span><span class="details-val">{temp}</span></div>'
+                f'<div class="details-item"><span class="details-label">Optimal pH</span><span class="details-val">{ph_val}</span></div>'
+                f'<div class="details-item"><span class="details-label">Burst Size (PFU/cell)</span><span class="details-val">{burst}</span></div>'
+                f'<div class="details-item"><span class="details-label">Latent Period (min)</span><span class="details-val">{latent}</span></div>'
+                f'<div class="details-item"><span class="details-label">Optimal MOI</span><span class="details-val">{moi_val}</span></div>'
+                f'<div class="details-item"><span class="details-label">Challenge Host</span><span class="details-val">{challenge_host}</span></div>'
+                f'<div class="details-item"><span class="details-label">Taxonomy</span><span class="details-val">{taxonomy}</span></div>'
+                f'<div class="details-item"><span class="details-label">Structural Similarity</span><span class="details-val">{similarity}</span></div>'
+                f'<div class="details-item"><span class="details-label">Genome Size (bp)</span><span class="details-val">{g_size}</span></div>'
+                f'<div class="details-item"><span class="details-label">GC Content (%)</span><span class="details-val">{gc_val}</span></div>'
+                f'<div class="details-item details-item-wide"><span class="details-label">Capsid / TEM Morphology</span><span class="details-val">{morphology}</span></div>'
+                f'<div class="details-item details-item-wide"><span class="details-label">Plaque Morphology</span><span class="details-val">{plaque_char}</span></div>'
+                f'<div class="details-item details-item-wide"><span class="details-label">Sample Collection Location</span><span class="details-val">{location}</span></div>'
+                f'<div class="details-item"><span class="details-label">Isolation Source</span><span class="details-val">{sample_src}</span></div>'
+                f'</div>'
+                f'</div>'
+                f'</details>'
                 f'</div>'
             )
             st.markdown(card_html, unsafe_allow_html=True)
@@ -1031,10 +1057,10 @@ else:
                 data=csv_matches,
                 file_name=f"PhageScope_{active_query}_candidates.csv",
                 mime="text/csv",
-                width="stretch"
+                use_container_width=True
             )
         with dl_col2:
-            if st.button("← Back to Search", key="back_to_search_btn", width="stretch"):
+            if st.button("← Back to Search", key="back_to_search_btn", use_container_width=True):
                 st.session_state["selected_query"] = None
                 st.rerun()
 
@@ -1055,4 +1081,4 @@ else:
                 template=plotly_template
             )
             fig_hosts.update_layout(yaxis=dict(autorange="reversed"), margin=dict(l=10, r=10, t=35, b=20), height=300)
-            st.plotly_chart(fig_hosts, width="stretch")
+            st.plotly_chart(fig_hosts, use_container_width=True)
