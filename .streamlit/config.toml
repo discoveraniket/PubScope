@@ -2,6 +2,9 @@
 primaryColor = "#0070F3"
 font = "sans serif"
 
+[client]
+toolbarMode = "minimal"
+
 [server]
 headless = true
 enableCORS = false

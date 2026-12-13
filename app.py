@@ -64,6 +64,8 @@ if theme_mode == "Dark":
         --chip-bg: rgba(148, 163, 184, 0.08);
         --chip-border: rgba(148, 163, 184, 0.18);
         --drawer-hover-bg: rgba(148, 163, 184, 0.06);
+        --host-chip-bg: rgba(56, 189, 248, 0.08);
+        --host-chip-border: rgba(56, 189, 248, 0.22);
     }
     .stApp {
         background-color: var(--bg-main) !important;
@@ -104,6 +106,8 @@ elif theme_mode == "Light":
         --chip-bg: #f8fafc;
         --chip-border: #e2e8f0;
         --drawer-hover-bg: #f8fafc;
+        --host-chip-bg: rgba(2, 132, 199, 0.06);
+        --host-chip-border: rgba(2, 132, 199, 0.20);
     }
     .stApp {
         background-color: var(--bg-main) !important;
@@ -141,6 +145,8 @@ else:  # System Default
         --chip-bg: #f8fafc;
         --chip-border: #e2e8f0;
         --drawer-hover-bg: #f8fafc;
+        --host-chip-bg: rgba(2, 132, 199, 0.06);
+        --host-chip-border: rgba(2, 132, 199, 0.20);
     }
     @media (prefers-color-scheme: dark) {
         :root {
@@ -171,6 +177,8 @@ else:  # System Default
             --chip-bg: rgba(148, 163, 184, 0.08);
             --chip-border: rgba(148, 163, 184, 0.18);
             --drawer-hover-bg: rgba(148, 163, 184, 0.06);
+            --host-chip-bg: rgba(56, 189, 248, 0.08);
+            --host-chip-border: rgba(56, 189, 248, 0.22);
         }
         .stApp {
             background-color: var(--bg-main) !important;
@@ -202,7 +210,17 @@ st.markdown(f"""
     }}
     header[data-testid="stHeader"] {{
         background: transparent !important;
-        height: 2.2rem !important;
+        height: 0 !important;
+        min-height: 0 !important;
+    }}
+    div[data-testid="stToolbar"],
+    div[data-testid="stToolbarActions"],
+    div[data-testid="stAppDeployButton"],
+    div[data-testid="stDecoration"],
+    #MainMenu,
+    footer {{
+        display: none !important;
+        visibility: hidden !important;
     }}
     
     /* Top Header Bar */
@@ -367,16 +385,18 @@ st.markdown(f"""
         font-size: 0.83rem;
         font-weight: 500;
         color: var(--text-main);
-        background: var(--chip-bg);
-        border: 1px solid var(--chip-border);
+        background: var(--host-chip-bg);
+        border: 1px solid var(--host-chip-border);
         border-radius: 6px;
-        padding: 2px 8px;
+        padding: 2px 9px;
         line-height: 1.35;
     }}
 
     /* Badges */
     .badge {{
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         padding: 3px 10px;
         border-radius: 9999px;
         font-size: 0.74rem;
@@ -384,8 +404,14 @@ st.markdown(f"""
         letter-spacing: 0.02em;
         white-space: nowrap;
         background-color: var(--chip-bg);
-        color: var(--text-muted);
+        color: var(--text-main);
         border: 1px solid var(--chip-border);
+    }}
+    .badge-dot {{
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
     }}
 
     /* Researcher & Contact Band */
@@ -573,28 +599,30 @@ st.markdown(f"""
         color: var(--text-main);
     }}
     .card-details-content {{
-        margin-top: 12px;
+        margin-top: 10px;
         background: transparent !important;
         border: none !important;
         border-radius: 0 !important;
-        padding: 2px 2px 2px 2px !important;
+        padding: 4px 0 2px 0 !important;
     }}
     .details-grid {{
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 14px 24px;
-        margin-top: 4px;
+        grid-auto-flow: dense;
+        gap: 12px 20px;
+        margin-top: 2px;
     }}
     .details-item {{
         display: flex;
         flex-direction: column;
         background: transparent !important;
         border: none !important;
+        border-radius: 0 !important;
         box-shadow: none !important;
         padding: 0 !important;
     }}
     .details-label {{
-        font-size: 0.68rem !important;
+        font-size: 0.66rem !important;
         font-weight: 600 !important;
         text-transform: uppercase !important;
         color: var(--text-muted) !important;
@@ -611,10 +639,8 @@ st.markdown(f"""
         line-height: 1.4 !important;
         font-variant-numeric: tabular-nums !important;
     }}
-    @media (min-width: 680px) {{
-        .details-item-wide {{
-            grid-column: span 2 !important;
-        }}
+    .details-item-wide {{
+        grid-column: span 2 !important;
     }}
 
     /* Global Text & Heading Fixes */
@@ -855,11 +881,15 @@ except Exception as e:
 # ---------------------------------------------------------
 # FLOATING COMPACT THEME TOGGLE (TOP-RIGHT CORNER)
 # ---------------------------------------------------------
-mode_icons = {"System": "💻", "Light": "☀️", "Dark": "🌙"}
+mode_icons = {
+    "System": ":material/contrast:",
+    "Light": ":material/light_mode:",
+    "Dark": ":material/dark_mode:",
+}
 mode_next = {"System": "Light", "Light": "Dark", "Dark": "System"}
-current_icon = mode_icons.get(theme_mode, "💻")
+current_icon = mode_icons.get(theme_mode, ":material/contrast:")
 
-if st.button(current_icon, key="theme_cycle_btn", help=f"Theme: {theme_mode} · Click to cycle"):
+if st.button("", icon=current_icon, key="theme_cycle_btn", help=f"Theme: {theme_mode} · Click to cycle"):
     st.session_state["theme_mode"] = mode_next.get(theme_mode, "System")
     st.rerun()
 
@@ -1116,13 +1146,31 @@ else:
 
             challenge_host = str(row.get("Experimental / Challenge Host", "Not reported")).strip()
             p_type = row.get("Phage_Type_Clean", "Not reported")
-            badge_html = f'<div><span class="badge">{html.escape(p_type)}</span></div>' if is_reported(p_type) else ""
+            if is_reported(p_type):
+                p_lower = p_type.lower()
+                if "lytic" in p_lower and "lysogenic" not in p_lower:
+                    dot_color = "#22c55e"
+                elif "lysogenic" in p_lower or "temperate" in p_lower:
+                    dot_color = "#f59e0b"
+                elif "engineered" in p_lower:
+                    dot_color = "#60a5fa"
+                else:
+                    dot_color = "#94a3b8"
+                badge_html = (
+                    f'<div><span class="badge">'
+                    f'<span class="badge-dot" style="background-color: {dot_color};"></span>'
+                    f'{html.escape(p_type)}</span></div>'
+                )
+            else:
+                badge_html = ""
 
             location = str(row.get("Place of Sample collection", "Not reported")).strip()
             sample_src = str(row.get("Phage isolation Sample", "Not reported")).strip()
-            doi_url = row.get("DOI_URL")
+            raw_doi_url = row.get("DOI_URL")
+            doi_url = str(raw_doi_url).strip() if pd.notna(raw_doi_url) and is_reported(raw_doi_url) else ""
             doi_raw = row.get("Article DOI", "")
-            genbank_url = row.get("NCBI_URL")
+            raw_genbank_url = row.get("NCBI_URL")
+            genbank_url = str(raw_genbank_url).strip() if pd.notna(raw_genbank_url) and is_reported(raw_genbank_url) else ""
             accession_raw = row.get("Phage Genome Accession/Bioproject", "Not reported")
             acc_display = format_genbank_accession(accession_raw)
 
@@ -1228,10 +1276,10 @@ else:
                 ("Structural Similarity", similarity, False),
                 ("Genome Size (bp)", g_size, False),
                 ("GC Content (%)", gc_val, False),
+                ("Isolation Source", sample_src, False),
                 ("Capsid / TEM Morphology", morphology, True),
                 ("Plaque Morphology", plaque_char, True),
                 ("Sample Collection Location", location, True),
-                ("Isolation Source", sample_src, False),
             ]
             drawer_items_html = "".join(
                 f'<div class="details-item{" details-item-wide" if is_wide else ""}">'
