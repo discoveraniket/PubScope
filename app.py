@@ -388,25 +388,26 @@ st.markdown(f"""
         border: 1px solid var(--chip-border);
     }}
 
-    /* Researcher & Record Metadata Grid */
-    .card-meta-grid {{
-        display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-        gap: 14px 24px;
-        align-items: start;
-    }}
-    .meta-block {{
+    /* Researcher & Contact Band */
+    .author-contact-row {{
         display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-    }}
-    .meta-block-right {{
-        display: flex;
-        flex-direction: column;
+        justify-content: space-between;
         align-items: flex-start;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+    }}
+    .author-info-block {{
+        flex: 1 1 280px;
         min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }}
+    .author-cta-wrap {{
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        padding-top: 2px;
     }}
     .meta-block-label {{
         font-size: 0.68rem;
@@ -449,18 +450,34 @@ st.markdown(f"""
         line-height: 1.45;
         word-break: break-word;
     }}
+
+    /* Flexible Record Strip (Optional DOI + GenBank Chips) */
+    .record-strip {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+    }}
+    .record-chip-prefix {{
+        font-family: 'Inter', -apple-system, sans-serif;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-right: 2px;
+    }}
     .accession-chip {{
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
         font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         font-weight: 500;
         color: var(--tab-active) !important;
         background: var(--chip-bg);
         border: 1px solid var(--chip-border);
-        border-radius: 6px;
-        padding: 3px 9px;
+        border-radius: 7px;
+        padding: 4px 10px;
         text-decoration: none !important;
         transition: border-color 0.15s ease;
     }}
@@ -468,19 +485,19 @@ st.markdown(f"""
         border-color: var(--tab-active);
     }}
     .accession-muted {{
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
         font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         color: var(--text-muted);
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        border-radius: 7px;
+        padding: 4px 10px;
     }}
 
-    /* Actions Bar */
-    .card-actions-row {{
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        margin-top: 2px;
-    }}
+    /* Actions & Secondary Record Links */
     .contact-cta-button {{
         display: inline-flex;
         align-items: center;
@@ -489,7 +506,7 @@ st.markdown(f"""
         color: #ffffff !important;
         font-weight: 600;
         font-size: 0.8rem;
-        padding: 6px 12px;
+        padding: 6px 13px;
         border-radius: 8px;
         text-decoration: none !important;
         transition: background-color 0.15s ease;
@@ -505,9 +522,9 @@ st.markdown(f"""
         color: var(--text-main) !important;
         border: 1px solid var(--border-color);
         font-weight: 500;
-        font-size: 0.8rem;
-        padding: 5px 11px;
-        border-radius: 8px;
+        font-size: 0.78rem;
+        padding: 4px 10px;
+        border-radius: 7px;
         text-decoration: none !important;
         transition: border-color 0.15s ease, background-color 0.15s ease;
     }}
@@ -597,12 +614,6 @@ st.markdown(f"""
     @media (min-width: 680px) {{
         .details-item-wide {{
             grid-column: span 2 !important;
-        }}
-    }}
-    @media (max-width: 640px) {{
-        .card-meta-grid {{
-            grid-template-columns: 1fr !important;
-            gap: 12px !important;
         }}
     }}
 
@@ -1160,36 +1171,38 @@ else:
                 if doi_url else ''
             )
 
-            # Well-organized Researcher / Author block (left column)
+            # Author + Contact CTA paired together in one cohesive band
             display_author = html.escape(author_name) if author_name else "Available via study DOI"
             inst_html = f'<div class="author-inst-text">{html.escape(author_inst)}</div>' if author_inst else ''
-            author_block_html = (
-                f'<div class="meta-block">'
+            author_contact_html = (
+                f'<div class="author-contact-row">'
+                f'<div class="author-info-block">'
                 f'<span class="meta-block-label">Corresponding Author</span>'
                 f'<div class="author-name-line"><span>{display_author}</span>{orcid_inline}</div>'
                 f'{inst_html}'
                 f'</div>'
+                f'<div class="author-cta-wrap">{contact_btn_html}</div>'
+                f'</div>'
             )
 
-            # GenBank & direct clinician actions block (right column; omit GenBank if unreported)
-            genbank_block_html = ""
+            # Flexible horizontal Record strip (DOI + GenBank chips, dynamically omitting missing items)
+            record_chips = []
+            if doi_btn_html:
+                record_chips.append(doi_btn_html)
             if is_reported(acc_display):
                 if genbank_url:
-                    acc_html = f'<a href="{html.escape(genbank_url, quote=True)}" target="_blank" class="accession-chip">{html.escape(acc_display)} ↗</a>'
+                    record_chips.append(
+                        f'<a href="{html.escape(genbank_url, quote=True)}" target="_blank" class="accession-chip">'
+                        f'<span class="record-chip-prefix">GenBank</span>{html.escape(acc_display)} ↗</a>'
+                    )
                 else:
-                    acc_html = f'<span class="accession-muted">{html.escape(acc_display)}</span>'
-                genbank_block_html = (
-                    f'<div class="meta-block">'
-                    f'<span class="meta-block-label">GenBank Accession</span>'
-                    f'<div>{acc_html}</div>'
-                    f'</div>'
-                )
+                    record_chips.append(
+                        f'<span class="accession-muted"><span class="record-chip-prefix">GenBank</span>{html.escape(acc_display)}</span>'
+                    )
 
-            genomic_actions_block_html = (
-                f'<div class="meta-block-right">'
-                f'{genbank_block_html}'
-                f'<div class="card-actions-row">{contact_btn_html}{doi_btn_html}</div>'
-                f'</div>'
+            record_strip_html = (
+                f'<div class="record-strip"><span class="host-row-label">Record</span>{"".join(record_chips)}</div>'
+                if record_chips else ""
             )
 
             # Virology & Growth Parameters for in-card drawer (dynamically skip unreported fields)
@@ -1247,10 +1260,8 @@ else:
                 f'</div>'
                 f'{badge_html}'
                 f'</div>'
-                f'<div class="card-meta-grid">'
-                f'{author_block_html}'
-                f'{genomic_actions_block_html}'
-                f'</div>'
+                f'{author_contact_html}'
+                f'{record_strip_html}'
                 f'{drawer_html}'
                 f'</div>'
             )
