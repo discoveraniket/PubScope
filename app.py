@@ -4,6 +4,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import re
 import math
+import html
 import urllib.parse
 
 # ---------------------------------------------------------
@@ -58,6 +59,11 @@ if theme_mode == "Dark":
         --pill-bg: #1c273e;
         --pill-border: #243049;
         --pill-hover: #2a3b5c;
+        --card-border-hover: rgba(148, 163, 184, 0.38);
+        --card-shadow-hover: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+        --chip-bg: rgba(148, 163, 184, 0.08);
+        --chip-border: rgba(148, 163, 184, 0.18);
+        --drawer-hover-bg: rgba(148, 163, 184, 0.06);
     }
     .stApp {
         background-color: var(--bg-main) !important;
@@ -93,6 +99,11 @@ elif theme_mode == "Light":
         --pill-bg: #ffffff;
         --pill-border: #cbd5e1;
         --pill-hover: #f1f5f9;
+        --card-border-hover: #cbd5e1;
+        --card-shadow-hover: 0 8px 24px -8px rgba(15, 23, 42, 0.08);
+        --chip-bg: #f8fafc;
+        --chip-border: #e2e8f0;
+        --drawer-hover-bg: #f8fafc;
     }
     .stApp {
         background-color: var(--bg-main) !important;
@@ -125,6 +136,11 @@ else:  # System Default
         --pill-bg: #ffffff;
         --pill-border: #cbd5e1;
         --pill-hover: #f1f5f9;
+        --card-border-hover: #cbd5e1;
+        --card-shadow-hover: 0 8px 24px -8px rgba(15, 23, 42, 0.08);
+        --chip-bg: #f8fafc;
+        --chip-border: #e2e8f0;
+        --drawer-hover-bg: #f8fafc;
     }
     @media (prefers-color-scheme: dark) {
         :root {
@@ -150,6 +166,11 @@ else:  # System Default
             --pill-bg: #1c273e;
             --pill-border: #243049;
             --pill-hover: #2a3b5c;
+            --card-border-hover: rgba(148, 163, 184, 0.38);
+            --card-shadow-hover: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+            --chip-bg: rgba(148, 163, 184, 0.08);
+            --chip-border: rgba(148, 163, 184, 0.18);
+            --drawer-hover-bg: rgba(148, 163, 184, 0.06);
         }
         .stApp {
             background-color: var(--bg-main) !important;
@@ -164,7 +185,7 @@ else:  # System Default
 
 st.markdown(f"""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
     
     {theme_css}
     
@@ -296,42 +317,61 @@ st.markdown(f"""
     }}
     .clinician-card {{
         background: var(--bg-card);
-        border: 1.5px solid var(--border-color);
+        border: 1px solid var(--border-color);
         border-radius: 12px;
-        padding: 16px 18px;
+        padding: 18px 20px;
         margin-bottom: 14px;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }}
     .clinician-card:hover {{
-        border-color: #0284c7;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        border-color: var(--card-border-hover);
+        box-shadow: var(--card-shadow-hover);
     }}
     .card-top-row {{
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
         gap: 12px;
-        margin-bottom: 8px;
+        margin-bottom: 14px;
     }}
     .card-phage-title {{
-        font-size: 1.22rem;
-        font-weight: 800;
+        font-size: 1.18rem;
+        font-weight: 700;
         color: var(--text-main);
         line-height: 1.25;
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        letter-spacing: -0.015em;
     }}
-    .target-pathogen-title {{
-        font-size: 0.95rem;
+    .host-row {{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+    }}
+    .host-row-label {{
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
         color: var(--text-muted);
-        margin-top: 3px;
-        line-height: 1.35;
+        margin-right: 2px;
     }}
-    .target-pathogen-title b {{
+    .host-chip {{
+        display: inline-flex;
+        align-items: center;
+        font-style: italic;
+        font-size: 0.83rem;
+        font-weight: 500;
         color: var(--text-main);
-        font-weight: 700;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        border-radius: 6px;
+        padding: 2px 8px;
+        line-height: 1.35;
     }}
 
     /* Badges */
@@ -339,26 +379,98 @@ st.markdown(f"""
         display: inline-block;
         padding: 3px 10px;
         border-radius: 9999px;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         font-weight: 600;
         letter-spacing: 0.02em;
         white-space: nowrap;
-        background-color: var(--stat-bg);
-        color: var(--text-main);
-        border: 1px solid var(--border-color);
+        background-color: var(--chip-bg);
+        color: var(--text-muted);
+        border: 1px solid var(--chip-border);
     }}
 
-    /* Card Metadata Lines (Direct, no inner box) */
-    .card-meta-line {{
-        font-size: 0.88rem;
+    /* Researcher & Record Metadata Grid */
+    .card-meta-grid {{
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+        gap: 14px 24px;
+        align-items: start;
+    }}
+    .meta-block {{
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }}
+    .meta-block-right {{
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        min-width: 0;
+    }}
+    .meta-block-label {{
+        font-size: 0.68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        line-height: 1.2;
+    }}
+    .author-name-line {{
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-main);
+        line-height: 1.4;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }}
+    .orcid-link {{
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 0.74rem;
+        font-weight: 500;
+        color: var(--tab-active) !important;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        border-radius: 5px;
+        padding: 1px 6px;
+        text-decoration: none !important;
+        transition: border-color 0.15s ease;
+    }}
+    .orcid-link:hover {{
+        border-color: var(--tab-active);
+    }}
+    .author-inst-text {{
+        font-size: 0.82rem;
         color: var(--text-muted);
         line-height: 1.45;
         word-break: break-word;
-        margin-bottom: 3px;
     }}
-    .card-meta-line b {{
-        color: var(--text-main);
-        font-weight: 600;
+    .accession-chip {{
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--tab-active) !important;
+        background: var(--chip-bg);
+        border: 1px solid var(--chip-border);
+        border-radius: 6px;
+        padding: 3px 9px;
+        text-decoration: none !important;
+        transition: border-color 0.15s ease;
+    }}
+    .accession-chip:hover {{
+        border-color: var(--tab-active);
+    }}
+    .accession-muted {{
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.8rem;
+        color: var(--text-muted);
     }}
 
     /* Actions Bar */
@@ -367,8 +479,7 @@ st.markdown(f"""
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        margin-top: 10px;
-        margin-bottom: 4px;
+        margin-top: 2px;
     }}
     .contact-cta-button {{
         display: inline-flex;
@@ -377,61 +488,79 @@ st.markdown(f"""
         background-color: #0284c7;
         color: #ffffff !important;
         font-weight: 600;
-        font-size: 0.82rem;
-        padding: 6px 14px;
+        font-size: 0.8rem;
+        padding: 6px 12px;
         border-radius: 8px;
         text-decoration: none !important;
-        box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);
-        transition: background-color 0.15s ease, transform 0.1s ease;
+        transition: background-color 0.15s ease;
     }}
     .contact-cta-button:hover {{
         background-color: #0369a1;
-        transform: translateY(-1px);
     }}
     .secondary-link-btn {{
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        background-color: var(--stat-bg);
+        background-color: transparent;
         color: var(--text-main) !important;
         border: 1px solid var(--border-color);
         font-weight: 500;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         padding: 5px 11px;
         border-radius: 8px;
         text-decoration: none !important;
         transition: border-color 0.15s ease, background-color 0.15s ease;
     }}
     .secondary-link-btn:hover {{
-        border-color: #0284c7;
-        background-color: var(--card-highlight);
+        border-color: var(--tab-active);
+        background-color: var(--chip-bg);
     }}
 
     /* In-Card Collapsible Drawer */
     .card-details-drawer {{
-        margin-top: 10px;
-        border-top: 1px dashed var(--border-color);
-        padding-top: 8px;
+        margin-top: 14px;
+        border-top: 1px solid var(--border-color);
+        padding-top: 10px;
     }}
     .card-details-drawer summary {{
+        list-style: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 0.8rem;
         font-weight: 600;
-        color: #0284c7;
+        color: var(--text-muted);
         cursor: pointer;
         user-select: none;
         outline: none;
-        transition: color 0.15s ease;
+        padding: 3px 8px;
+        margin-left: -8px;
+        border-radius: 6px;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }}
+    .card-details-drawer summary::-webkit-details-marker {{
+        display: none;
     }}
     .card-details-drawer summary:hover {{
-        color: #0369a1;
-        text-decoration: underline;
+        color: var(--text-main);
+        background-color: var(--drawer-hover-bg);
+    }}
+    .drawer-chevron {{
+        transition: transform 0.15s ease;
+        flex-shrink: 0;
+    }}
+    .card-details-drawer[open] summary .drawer-chevron {{
+        transform: rotate(90deg);
+    }}
+    .card-details-drawer[open] summary {{
+        color: var(--text-main);
     }}
     .card-details-content {{
-        margin-top: 10px;
+        margin-top: 12px;
         background: transparent !important;
         border: none !important;
         border-radius: 0 !important;
-        padding: 4px 2px 2px 2px !important;
+        padding: 2px 2px 2px 2px !important;
     }}
     .details-grid {{
         display: grid;
@@ -449,33 +578,31 @@ st.markdown(f"""
     }}
     .details-label {{
         font-size: 0.68rem !important;
-        font-weight: 700 !important;
+        font-weight: 600 !important;
         text-transform: uppercase !important;
-        color: var(--key-label-color) !important;
+        color: var(--text-muted) !important;
         letter-spacing: 0.05em !important;
         line-height: 1.25 !important;
-        margin-bottom: 2px !important;
+        margin-bottom: 3px !important;
         display: block !important;
     }}
     .details-val {{
-        font-size: 0.88rem !important;
+        font-size: 0.86rem !important;
         font-weight: 500 !important;
         color: var(--text-main) !important;
         word-break: break-word !important;
         line-height: 1.4 !important;
-    }}
-    .meta-key {{
-        color: var(--key-label-color) !important;
-        font-weight: 600 !important;
-        font-size: 0.84rem !important;
-    }}
-    .meta-val {{
-        color: var(--text-main) !important;
-        font-weight: 600 !important;
+        font-variant-numeric: tabular-nums !important;
     }}
     @media (min-width: 680px) {{
         .details-item-wide {{
             grid-column: span 2 !important;
+        }}
+    }}
+    @media (max-width: 640px) {{
+        .card-meta-grid {{
+            grid-template-columns: 1fr !important;
+            gap: 12px !important;
         }}
     }}
 
@@ -600,6 +727,17 @@ def normalize_phage_type(val):
     elif "not reported" in s_lower or s == "-" or s == "":
         return "Not reported"
     return s.capitalize()
+
+def parse_host_species(val) -> list[str]:
+    """Normalize single or bulleted multi-line host species strings into a clean list."""
+    if pd.isna(val):
+        return ["Unspecified Host"]
+    s = str(val).strip()
+    if not s or s.lower() in ["not reported", "-", "none", "nan"]:
+        return ["Unspecified Host"]
+    parts = [re.sub(r'^[\s•\-\*]+', '', p).strip() for p in re.split(r'[\n;]+|•', s)]
+    cleaned = [p for p in parts if p]
+    return cleaned if cleaned else ["Unspecified Host"]
 
 def format_doi_url(val):
     if pd.isna(val):
@@ -905,16 +1043,61 @@ else:
         else:
             page_records = filtered_df
 
-        # Render Phage Cards (Clean, Single-Container Design)
+        # Monochrome inline SVG icons for minimalist card UI
+        phage_icon_svg = (
+            '<svg width="19" height="19" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="color: var(--tab-active, #0284c7); flex-shrink: 0;">'
+            '<polygon points="18,2 25.5,6.5 25.5,14.5 18,18.5 10.5,14.5 10.5,6.5" fill="rgba(2, 132, 199, 0.16)" stroke-width="2" />'
+            '<polyline points="10.5,6.5 18,10.5 25.5,6.5" stroke-width="1.2" opacity="0.65" />'
+            '<polyline points="10.5,14.5 18,10.5 25.5,14.5" stroke-width="1.2" opacity="0.65" />'
+            '<line x1="18" y1="2" x2="18" y2="10.5" stroke-width="1.2" opacity="0.65" />'
+            '<line x1="18" y1="10.5" x2="18" y2="18.5" stroke-width="1.2" opacity="0.65" />'
+            '<line x1="14.5" y1="19.5" x2="21.5" y2="19.5" stroke-width="2.4" />'
+            '<line x1="16.5" y1="20" x2="16.5" y2="27" stroke-width="1.8" />'
+            '<line x1="19.5" y1="20" x2="19.5" y2="27" stroke-width="1.8" />'
+            '<polygon points="13.5,27 22.5,27 23.5,28.5 12.5,28.5" fill="currentColor" stroke-width="1" />'
+            '<polyline points="13.5,28 7,26 3,34" stroke-width="1.9" />'
+            '<polyline points="22.5,28 29,26 33,34" stroke-width="1.9" />'
+            '</svg>'
+        )
+        mail_icon_svg = (
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">'
+            '<rect width="20" height="16" x="2" y="4" rx="2" />'
+            '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />'
+            '</svg>'
+        )
+        doc_icon_svg = (
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">'
+            '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />'
+            '<polyline points="14 2 14 8 20 8" />'
+            '<line x1="16" y1="13" x2="8" y2="13" />'
+            '<line x1="16" y1="17" x2="8" y2="17" />'
+            '</svg>'
+        )
+        chevron_icon_svg = (
+            '<svg class="drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+            '<polyline points="9 18 15 12 9 6" />'
+            '</svg>'
+        )
+        flask_icon_svg = (
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">'
+            '<path d="M9 3h6" />'
+            '<path d="M10 3v6.17a2 2 0 0 1-.51 1.34L4.2 16.4A2 2 0 0 0 5.69 19.7h12.62a2 2 0 0 0 1.49-3.3l-5.29-5.89A2 2 0 0 1 14 9.17V3" />'
+            '</svg>'
+        )
+
+        # Render Phage Cards (Minimalist, Clinician-Researcher Bridge Design)
         for idx, row in page_records.iterrows():
-            phage_name = row.get("Phage Name", "Unnamed Phage")
-            host_name = row.get("Host Bacterial Species", "Unspecified Host")
-            challenge_host = row.get("Experimental / Challenge Host", "Not reported")
+            phage_name = str(row.get("Phage Name", "Unnamed Phage")).strip()
+            host_list = parse_host_species(row.get("Host Bacterial Species", "Unspecified Host"))
+            host_name_plain = ", ".join(host_list)
+            host_chips_html = "".join(f'<span class="host-chip">{html.escape(h)}</span>' for h in host_list)
+
+            challenge_host = str(row.get("Experimental / Challenge Host", "Not reported")).strip()
             p_type = row.get("Phage_Type_Clean", "Not reported")
             badge_text = p_type
 
-            location = row.get("Place of Sample collection", "Not reported")
-            sample_src = row.get("Phage isolation Sample", "Not reported")
+            location = str(row.get("Place of Sample collection", "Not reported")).strip()
+            sample_src = str(row.get("Phage isolation Sample", "Not reported")).strip()
             doi_url = row.get("DOI_URL")
             doi_raw = row.get("Article DOI", "")
             genbank_url = row.get("NCBI_URL")
@@ -931,7 +1114,7 @@ else:
             if author_orcid.lower() in ["not reported", "nan", "none", "-"]:
                 author_orcid = ""
             orcid_inline = (
-                f' (<a href="{author_orcid}" target="_blank" style="color: var(--tab-active); text-decoration: none;">ORCID ↗</a>)'
+                f'<a href="{html.escape(author_orcid, quote=True)}" target="_blank" class="orcid-link">ORCID ↗</a>'
                 if author_orcid and author_orcid.startswith("http")
                 else ""
             )
@@ -952,7 +1135,7 @@ else:
             email_body = urllib.parse.quote(
                 f"Dear {salutation},\n\n"
                 f"I am contacting you regarding your published study on bacteriophage '{phage_name}' (DOI: {doi_raw}).\n\n"
-                f"We are evaluating phage therapy options for a clinical infection involving {host_name} "
+                f"We are evaluating phage therapy options for a clinical infection involving {host_name_plain} "
                 f"and would like to inquire whether a sample/aliquot of this phage is available for therapeutic evaluation or research "
                 f"under a standard Material Transfer Agreement (MTA).\n\n"
                 f"Looking forward to your response.\n\n"
@@ -960,26 +1143,40 @@ else:
             )
             mailto_link = f"mailto:{author_email}?subject={email_subject}&body={email_body}"
 
-            contact_btn_html = f'<a href="{mailto_link}" class="contact-cta-button">✉️ Contact Author</a>'
-            doi_btn_html = f'<a href="{doi_url}" target="_blank" class="secondary-link-btn">📄 DOI ↗</a>' if doi_url else ''
+            contact_btn_html = f'<a href="{mailto_link}" class="contact-cta-button">{mail_icon_svg}<span>Contact Author</span></a>'
+            doi_btn_html = (
+                f'<a href="{html.escape(doi_url, quote=True)}" target="_blank" class="secondary-link-btn">{doc_icon_svg}<span>DOI ↗</span></a>'
+                if doi_url else ''
+            )
 
-            # Primary relevant meta lines: 1) Corresponding Author (+ ORCID inline) & Institution, 2) GenBank Accession
-            if author_name and author_inst:
-                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>{author_name}{orcid_inline}</span> · <span style='color: var(--text-muted);'>{author_inst}</span>"
-            elif author_name:
-                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>{author_name}{orcid_inline}</span>"
-            elif author_inst:
-                author_str = f"🏛️ <span class='meta-key'>Institution:</span> <span class='meta-val'>{author_inst}{orcid_inline}</span>"
-            else:
-                author_str = f"👤 <span class='meta-key'>Corresponding Author:</span> <span class='meta-val'>Available via study DOI{orcid_inline}</span>"
+            # Well-organized Researcher / Author block (left column)
+            display_author = html.escape(author_name) if author_name else "Available via study DOI"
+            inst_html = f'<div class="author-inst-text">{html.escape(author_inst)}</div>' if author_inst else ''
+            author_block_html = (
+                f'<div class="meta-block">'
+                f'<span class="meta-block-label">Corresponding Author</span>'
+                f'<div class="author-name-line"><span>{display_author}</span>{orcid_inline}</div>'
+                f'{inst_html}'
+                f'</div>'
+            )
 
+            # GenBank & direct clinician actions block (right column)
             if genbank_url and acc_display != "Not deposited":
-                acc_html = f'<a href="{genbank_url}" target="_blank" style="color: var(--tab-active); text-decoration: none;">{acc_display} ↗</a>'
+                acc_html = f'<a href="{html.escape(genbank_url, quote=True)}" target="_blank" class="accession-chip">{html.escape(acc_display)} ↗</a>'
             else:
-                acc_html = acc_display
-            genomic_str = f"🧬 <span class='meta-key'>GenBank Accession:</span> <span class='meta-val'>{acc_html}</span>"
+                acc_html = f'<span class="accession-muted">{html.escape(acc_display)}</span>'
 
-            # Virology & Growth Parameters for in-card drawer
+            genomic_actions_block_html = (
+                f'<div class="meta-block-right">'
+                f'<div class="meta-block">'
+                f'<span class="meta-block-label">GenBank Accession</span>'
+                f'<div>{acc_html}</div>'
+                f'</div>'
+                f'<div class="card-actions-row">{contact_btn_html}{doi_btn_html}</div>'
+                f'</div>'
+            )
+
+            # Virology & Growth Parameters for in-card drawer (all 14 items preserved)
             temp = strip_unit_suffix(row.get("Optimal Temperature (°C)", "Not reported"), r'\s*°?\s*C\b')
             ph_val = row.get("Optimal pH", "Not reported")
             burst = format_burst_size(row.get("Burst size (phage/infected bacterium)", "Not reported"))
@@ -991,55 +1188,37 @@ else:
             gc_val = strip_unit_suffix(row.get("Phage GC content (%)", "Not reported"), r'\s*%')
             moi_val = row.get("Optimal MOI", "Not reported")
 
-            phage_icon_svg = (
-                '<svg width="20" height="20" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="color: var(--tab-active, #0284c7); flex-shrink: 0;">'
-                '<polygon points="18,2 25.5,6.5 25.5,14.5 18,18.5 10.5,14.5 10.5,6.5" fill="rgba(2, 132, 199, 0.2)" stroke-width="2" />'
-                '<polyline points="10.5,6.5 18,10.5 25.5,6.5" stroke-width="1.2" opacity="0.65" />'
-                '<polyline points="10.5,14.5 18,10.5 25.5,14.5" stroke-width="1.2" opacity="0.65" />'
-                '<line x1="18" y1="2" x2="18" y2="10.5" stroke-width="1.2" opacity="0.65" />'
-                '<line x1="18" y1="10.5" x2="18" y2="18.5" stroke-width="1.2" opacity="0.65" />'
-                '<line x1="14.5" y1="19.5" x2="21.5" y2="19.5" stroke-width="2.4" />'
-                '<line x1="16.5" y1="20" x2="16.5" y2="27" stroke-width="1.8" />'
-                '<line x1="19.5" y1="20" x2="19.5" y2="27" stroke-width="1.8" />'
-                '<polygon points="13.5,27 22.5,27 23.5,28.5 12.5,28.5" fill="currentColor" stroke-width="1" />'
-                '<polyline points="13.5,28 7,26 3,34" stroke-width="1.9" />'
-                '<polyline points="22.5,28 29,26 33,34" stroke-width="1.9" />'
-                '</svg>'
-            )
-
             card_html = (
                 f'<div class="clinician-card">'
                 f'<div class="card-top-row">'
                 f'<div>'
-                f'<div class="card-phage-title">{phage_icon_svg}<span>{phage_name}</span></div>'
-                f'<div class="target-pathogen-title"><span class="meta-key">Host Bacteria:</span> <b>{host_name}</b></div>'
+                f'<div class="card-phage-title">{phage_icon_svg}<span>{html.escape(phage_name)}</span></div>'
+                f'<div class="host-row"><span class="host-row-label">Host</span>{host_chips_html}</div>'
                 f'</div>'
-                f'<div><span class="badge">{badge_text}</span></div>'
+                f'<div><span class="badge">{html.escape(badge_text)}</span></div>'
                 f'</div>'
-                f'<div class="card-meta-line">{author_str}</div>'
-                f'<div class="card-meta-line">{genomic_str}</div>'
-                f'<div class="card-actions-row">'
-                f'{contact_btn_html}'
-                f'{doi_btn_html}'
+                f'<div class="card-meta-grid">'
+                f'{author_block_html}'
+                f'{genomic_actions_block_html}'
                 f'</div>'
                 f'<details class="card-details-drawer">'
-                f'<summary>🔬 View Lab Kinetics & Virology Parameters</summary>'
+                f'<summary>{chevron_icon_svg}{flask_icon_svg}<span>Lab Kinetics &amp; Virology Parameters</span></summary>'
                 f'<div class="card-details-content">'
                 f'<div class="details-grid">'
-                f'<div class="details-item"><span class="details-label">Optimal Temperature (°C)</span><span class="details-val">{temp}</span></div>'
-                f'<div class="details-item"><span class="details-label">Optimal pH</span><span class="details-val">{ph_val}</span></div>'
-                f'<div class="details-item"><span class="details-label">Burst Size (PFU/cell)</span><span class="details-val">{burst}</span></div>'
-                f'<div class="details-item"><span class="details-label">Latent Period (min)</span><span class="details-val">{latent}</span></div>'
-                f'<div class="details-item"><span class="details-label">Optimal MOI</span><span class="details-val">{moi_val}</span></div>'
-                f'<div class="details-item"><span class="details-label">Challenge Host</span><span class="details-val">{challenge_host}</span></div>'
-                f'<div class="details-item"><span class="details-label">Taxonomy</span><span class="details-val">{taxonomy}</span></div>'
-                f'<div class="details-item"><span class="details-label">Structural Similarity</span><span class="details-val">{similarity}</span></div>'
-                f'<div class="details-item"><span class="details-label">Genome Size (bp)</span><span class="details-val">{g_size}</span></div>'
-                f'<div class="details-item"><span class="details-label">GC Content (%)</span><span class="details-val">{gc_val}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Capsid / TEM Morphology</span><span class="details-val">{morphology}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Plaque Morphology</span><span class="details-val">{plaque_char}</span></div>'
-                f'<div class="details-item details-item-wide"><span class="details-label">Sample Collection Location</span><span class="details-val">{location}</span></div>'
-                f'<div class="details-item"><span class="details-label">Isolation Source</span><span class="details-val">{sample_src}</span></div>'
+                f'<div class="details-item"><span class="details-label">Optimal Temperature (°C)</span><span class="details-val">{html.escape(str(temp))}</span></div>'
+                f'<div class="details-item"><span class="details-label">Optimal pH</span><span class="details-val">{html.escape(str(ph_val))}</span></div>'
+                f'<div class="details-item"><span class="details-label">Burst Size (PFU/cell)</span><span class="details-val">{html.escape(str(burst))}</span></div>'
+                f'<div class="details-item"><span class="details-label">Latent Period (min)</span><span class="details-val">{html.escape(str(latent))}</span></div>'
+                f'<div class="details-item"><span class="details-label">Optimal MOI</span><span class="details-val">{html.escape(str(moi_val))}</span></div>'
+                f'<div class="details-item"><span class="details-label">Challenge Host</span><span class="details-val">{html.escape(challenge_host)}</span></div>'
+                f'<div class="details-item"><span class="details-label">Taxonomy</span><span class="details-val">{html.escape(taxonomy)}</span></div>'
+                f'<div class="details-item"><span class="details-label">Structural Similarity</span><span class="details-val">{html.escape(str(similarity))}</span></div>'
+                f'<div class="details-item"><span class="details-label">Genome Size (bp)</span><span class="details-val">{html.escape(str(g_size))}</span></div>'
+                f'<div class="details-item"><span class="details-label">GC Content (%)</span><span class="details-val">{html.escape(str(gc_val))}</span></div>'
+                f'<div class="details-item details-item-wide"><span class="details-label">Capsid / TEM Morphology</span><span class="details-val">{html.escape(str(morphology))}</span></div>'
+                f'<div class="details-item details-item-wide"><span class="details-label">Plaque Morphology</span><span class="details-val">{html.escape(str(plaque_char))}</span></div>'
+                f'<div class="details-item details-item-wide"><span class="details-label">Sample Collection Location</span><span class="details-val">{html.escape(location)}</span></div>'
+                f'<div class="details-item"><span class="details-label">Isolation Source</span><span class="details-val">{html.escape(sample_src)}</span></div>'
                 f'</div>'
                 f'</div>'
                 f'</details>'
