@@ -639,6 +639,21 @@ st.markdown(f"""
         line-height: 1.4 !important;
         font-variant-numeric: tabular-nums !important;
     }}
+    .details-list {{
+        margin: 2px 0 0 0 !important;
+        padding-left: 15px !important;
+        list-style-type: disc !important;
+    }}
+    .details-list li {{
+        margin-bottom: 3px !important;
+        line-height: 1.4 !important;
+        color: var(--text-main) !important;
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
+    }}
+    .details-list li:last-child {{
+        margin-bottom: 0 !important;
+    }}
     .details-item-wide {{
         grid-column: span 2 !important;
     }}
@@ -781,6 +796,19 @@ def parse_host_species(val) -> list[str]:
     s = str(val).strip()
     parts = [re.sub(r'^[\s•\-\*]+', '', p).strip() for p in re.split(r'[\n;]+|•', s)]
     return [p for p in parts if p]
+
+def format_details_val(val) -> str:
+    """Render single values safely and convert bulleted/multi-line entries into clean HTML lists."""
+    s = str(val).strip()
+    if "•" in s or "\n" in s:
+        items = [re.sub(r'^[\s•\-\*]+', '', line).strip() for line in re.split(r'[\n•]+', s)]
+        items = [item for item in items if item]
+        if len(items) > 1:
+            lis = "".join(f"<li>{html.escape(item)}</li>" for item in items)
+            return f'<ul class="details-list">{lis}</ul>'
+        if len(items) == 1:
+            return html.escape(items[0])
+    return html.escape(s)
 
 def format_doi_url(val):
     if pd.isna(val):
@@ -1284,7 +1312,7 @@ else:
             drawer_items_html = "".join(
                 f'<div class="details-item{" details-item-wide" if is_wide else ""}">'
                 f'<span class="details-label">{html.escape(label)}</span>'
-                f'<span class="details-val">{html.escape(str(val))}</span>'
+                f'<span class="details-val">{format_details_val(val)}</span>'
                 f'</div>'
                 for label, val, is_wide in drawer_fields
                 if is_reported(val)
