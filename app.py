@@ -607,9 +607,8 @@ st.markdown(f"""
     }}
     .details-grid {{
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        grid-auto-flow: dense;
-        gap: 12px 20px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px 20px;
         margin-top: 2px;
     }}
     .details-item {{
@@ -653,9 +652,6 @@ st.markdown(f"""
     }}
     .details-list li:last-child {{
         margin-bottom: 0 !important;
-    }}
-    .details-item-wide {{
-        grid-column: span 2 !important;
     }}
 
     /* Global Text & Heading Fixes */
@@ -719,8 +715,8 @@ st.markdown(f"""
             font-size: 0.95rem !important;
         }}
         .details-grid {{
-            grid-template-columns: repeat(2, 1fr) !important;
-            gap: 8px 10px !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px 14px !important;
         }}
     }}
 </style>
@@ -1294,27 +1290,27 @@ else:
             moi_val = row.get("Optimal MOI", "Not reported")
 
             drawer_fields = [
-                ("Optimal Temperature (°C)", temp, False),
-                ("Optimal pH", ph_val, False),
-                ("Burst Size (PFU/cell)", burst, False),
-                ("Latent Period (min)", latent, False),
-                ("Optimal MOI", moi_val, False),
-                ("Challenge Host", challenge_host, False),
-                ("Taxonomy", taxonomy, False),
-                ("Structural Similarity", similarity, False),
-                ("Genome Size (bp)", g_size, False),
-                ("GC Content (%)", gc_val, False),
-                ("Isolation Source", sample_src, False),
-                ("Capsid / TEM Morphology", morphology, True),
-                ("Plaque Morphology", plaque_char, True),
-                ("Sample Collection Location", location, True),
+                ("Optimal Temperature (°C)", temp),
+                ("Optimal pH", ph_val),
+                ("Burst Size (PFU/cell)", burst),
+                ("Latent Period (min)", latent),
+                ("Optimal MOI", moi_val),
+                ("Challenge Host", challenge_host),
+                ("Taxonomy", taxonomy),
+                ("Structural Similarity", similarity),
+                ("Genome Size (bp)", g_size),
+                ("GC Content (%)", gc_val),
+                ("Isolation Source", sample_src),
+                ("Capsid / TEM Morphology", morphology),
+                ("Plaque Morphology", plaque_char),
+                ("Sample Collection Location", location),
             ]
             drawer_items_html = "".join(
-                f'<div class="details-item{" details-item-wide" if is_wide else ""}">'
+                f'<div class="details-item">'
                 f'<span class="details-label">{html.escape(label)}</span>'
                 f'<span class="details-val">{format_details_val(val)}</span>'
                 f'</div>'
-                for label, val, is_wide in drawer_fields
+                for label, val in drawer_fields
                 if is_reported(val)
             )
             drawer_html = (
