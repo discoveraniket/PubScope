@@ -1097,9 +1097,18 @@ else:
         total_pages = max(1, math.ceil(total_items / PAGE_SIZE))
 
         if total_pages > 1:
+            if "results_page_selector" not in st.session_state or st.session_state["results_page_selector"] < 1:
+                st.session_state["results_page_selector"] = 1
+            elif st.session_state["results_page_selector"] > total_pages:
+                st.session_state["results_page_selector"] = total_pages
+
+            active_page = st.session_state["results_page_selector"]
+            preview_start = (active_page - 1) * PAGE_SIZE
+            preview_end = min(preview_start + PAGE_SIZE, total_items)
+
             p_bar1, p_bar2 = st.columns([3, 1], vertical_alignment="center")
             with p_bar1:
-                st.caption(f"Showing candidate records {1 if total_items > 0 else 0} - {min(PAGE_SIZE, total_items)} of {total_items}")
+                st.caption(f"Showing candidate records {preview_start + 1} - {preview_end} of {total_items}")
             with p_bar2:
                 current_page = st.selectbox(
                     "Page",
@@ -1112,6 +1121,7 @@ else:
             end_idx = min(start_idx + PAGE_SIZE, total_items)
             page_records = filtered_df.iloc[start_idx:end_idx]
         else:
+            current_page = 1
             page_records = filtered_df
 
         # Monochrome inline SVG icons for minimalist card UI
@@ -1338,6 +1348,41 @@ else:
                 f'</div>'
             )
             st.markdown(card_html, unsafe_allow_html=True)
+
+        # Bottom page navigation (synced with top selector)
+        if total_pages > 1:
+            def go_prev_page():
+                st.session_state["results_page_selector"] = max(1, st.session_state.get("results_page_selector", 1) - 1)
+
+            def go_next_page(max_p=total_pages):
+                st.session_state["results_page_selector"] = min(max_p, st.session_state.get("results_page_selector", 1) + 1)
+
+            st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
+            b_prev, b_info, b_next = st.columns([1, 2, 1], vertical_alignment="center")
+            with b_prev:
+                st.button(
+                    "← Previous",
+                    key="bottom_prev_page",
+                    on_click=go_prev_page,
+                    disabled=(current_page <= 1),
+                    use_container_width=True,
+                )
+            with b_info:
+                st.markdown(
+                    f"<div style='text-align: center; font-size: 0.85rem; color: var(--text-muted);'>"
+                    f"Page <b style='color: var(--text-main);'>{current_page}</b> of {total_pages} "
+                    f"· {start_idx + 1}–{end_idx} of {total_items}"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            with b_next:
+                st.button(
+                    "Next →",
+                    key="bottom_next_page",
+                    on_click=go_next_page,
+                    disabled=(current_page >= total_pages),
+                    use_container_width=True,
+                )
 
         # Bottom actions
         st.markdown("<br>", unsafe_allow_html=True)
