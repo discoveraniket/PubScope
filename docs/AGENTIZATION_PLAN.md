@@ -10,12 +10,12 @@ This document defines the step-by-step approach for turning this working prototy
 
 **Objective:** Understand how the prototype actually works today before modifying any application code.
 
-- [ ] **Inventory the repository:** List all files, entrypoints, scripts, configs, data files, and dependencies.
-- [ ] **Identify runtime & tooling:** Record language versions, package managers, system dependencies, and external APIs/services used.
-- [ ] **Verify current working behavior:** Run the prototype's main entrypoint(s) and record the exact commands and preconditions needed for it to succeed.
-- [ ] **Audit risks & clutter:** Flag hardcoded secrets/paths, duplicate/dead files, missing `.gitignore` entries, and tightly coupled modules.
-- [ ] **Update `AGENTS.md`:** Fill in the discovered Tech Stack, Entrypoints, and Run commands in `AGENTS.md`.
-- [ ] **Propose target structure:** Draft the target directory tree (idiomatic for the tech stack) and get user sign-off before Phase 2.
+- [x] **Inventory the repository:** List all files, entrypoints, scripts, configs, data files, and dependencies.
+- [x] **Identify runtime & tooling:** Record language versions, package managers, system dependencies, and external APIs/services used.
+- [x] **Verify current working behavior:** Run the prototype's main entrypoint(s) and record the exact commands and preconditions needed for it to succeed.
+- [x] **Audit risks & clutter:** Flag hardcoded secrets/paths, duplicate/dead files, missing `.gitignore` entries, and tightly coupled modules.
+- [x] **Update `AGENTS.md`:** Fill in the discovered Tech Stack, Entrypoints, and Run commands in `AGENTS.md`.
+- [x] **Propose target structure:** Draft the target directory tree (idiomatic for the tech stack) and get user sign-off before Phase 2.
 
 ---
 
@@ -23,10 +23,10 @@ This document defines the step-by-step approach for turning this working prototy
 
 **Objective:** Ensure anyone (human or agent) can reproduce the environment and detect regressions before files are moved.
 
-- [ ] **Clean Git hygiene:** Ensure `.gitignore` excludes secrets, `.env`, caches, build outputs, virtualenvs/dependencies, and OS files.
-- [ ] **Externalize config & secrets:** Replace hardcoded paths/keys with environment variables; create a complete `.env.example` with safe dummy values.
-- [ ] **Pin environments:** Add runtime/toolchain version pins (e.g., `.python-version`, `.node-version`, lockfile) so environments are deterministic.
-- [ ] **Add characterization / smoke tests:** Write minimal automated tests around the existing working behavior (happy paths + critical edge cases) so structural changes are immediately verifiable.
+- [x] **Clean Git hygiene:** Ensure `.gitignore` excludes secrets, `.env`, caches, build outputs, virtualenvs/dependencies, and OS files.
+- [x] **Externalize config & secrets:** Replace hardcoded paths/keys with environment variables; create a complete `.env.example` with safe dummy values.
+- [x] **Pin environments:** Add runtime/toolchain version pins (e.g., `.python-version`, `.node-version`, lockfile) so environments are deterministic.
+- [x] **Add characterization / smoke tests:** Write minimal automated tests around the existing working behavior (happy paths + critical edge cases) so structural changes are immediately verifiable.
 
 ---
 
@@ -74,8 +74,8 @@ This document defines the step-by-step approach for turning this working prototy
 
 | Phase | Status | Owner / Agent | Summary & Notes |
 | :--- | :--- | :--- | :--- |
-| Phase 0: Discovery & Baseline | `pending` | — | Not started |
-| Phase 1: Safety Net | `pending` | — | Not started |
+| Phase 0: Discovery & Baseline | `done` | Antigravity | Verified runtime, dependencies, and app startup; updated `AGENTS.md` |
+| Phase 1: Safety Net | `done` | Antigravity | Expanded `.gitignore`, added `.python-version` / `requirements.lock` / `requirements-dev.txt` / `.env.example`, and added 6 passing `pytest` smoke & schema tests |
 | Phase 2: Structural Organization | `pending` | — | Not started |
 | Phase 3: Deterministic Guardrails | `pending` | — | Not started |
 | Phase 4: Finalize & Handoff | `pending` | — | Not started |
@@ -87,3 +87,5 @@ This document defines the step-by-step approach for turning this working prototy
 *Record architectural choices, confirmed directory layouts, and trade-offs here so subsequent agent sessions don't revisit settled decisions.*
 
 - *(Example)* `YYYY-MM-DD`: Confirmed target layout (`src/`, `tests/`, `docs/`) and package manager (`uv` / `pnpm`).
+- `2026-12-17`: Verified baseline with `python3 -m venv .venv` + `pip` (`streamlit-1.68.0`, `pandas-3.1.2`, `plotly-7.2.0`); confirmed `app.py` stays at repo root for Streamlit Cloud/Render compatibility and approved `src/phagescope/` + `tests/` target layout for Phase 2.
+- `2026-12-17`: Completed Phase 1 with `.python-version` (`3.11` matching `.devcontainer`), `requirements.lock` (`pip freeze` lockfile), `requirements-dev.txt`, `.env.example` (`PHAGESCOPE_DATASET_PATH`), and `AppTest` + CSV schema tests in `tests/`.

@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -863,8 +864,11 @@ def format_burst_size(val):
     cleaned = re.sub(r'\s*(?:PFU\s*/\s*cell|PFU\s+per\s+cell|phages?\s*/\s*cell)\b', '', s, flags=re.IGNORECASE).strip()
     return cleaned if cleaned else s
 
+DEFAULT_DATASET_PATH = os.getenv("PHAGESCOPE_DATASET_PATH", "LitSift_Extracted_Dataset.csv")
+
+
 @st.cache_data
-def load_data(csv_path: str = "LitSift_Extracted_Dataset.csv"):
+def load_data(csv_path: str = DEFAULT_DATASET_PATH):
     df = pd.read_csv(csv_path, encoding="utf-8", encoding_errors="replace")
     df.columns = [clean_col_name(c) for c in df.columns]
 

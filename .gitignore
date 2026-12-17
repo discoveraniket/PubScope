@@ -1,6 +1,25 @@
+# Environments & Secrets
 .venv/
+venv/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python / Caches
 __pycache__/
 *.py[cod]
 *$py.class
-.streamlit/secrets.toml
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build / Editor / OS
+build/
+dist/
+*.egg-info/
 .~lock.LitSift_Extracted_Dataset.csv#
+.DS_Store
+Thumbs.db

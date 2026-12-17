@@ -26,19 +26,19 @@
 
 ## Project Context & Commands
 
-> *Agent task (Phase 0): Inspect the repository, verify how it currently installs, runs, and tests, and replace the placeholders below with exact, verified commands.*
-
-- **Tech Stack & Runtime:** `<!-- TODO: e.g., Python 3.12 (uv) / Node 22 (pnpm) -->`
-- **Primary Entrypoint(s):** `<!-- TODO: e.g., src/main.py or npm start -->`
-- **Install:** `<!-- TODO: exact command -->`
-- **Run / Dev:** `<!-- TODO: exact command -->`
-- **Test (Full / Single):** `<!-- TODO: exact full suite & single-test commands -->`
-- **Lint / Format / Typecheck:** `<!-- TODO: exact commands -->`
+- **Tech Stack & Runtime:** Python 3.11+ (`.devcontainer` targets 3.11; verified locally on Python 3.14.10), Streamlit (`>=1.35.0`), Pandas (`>=2.0.0`), Plotly (`>=5.20.0`).
+- **Primary Entrypoint(s):** `app.py` (kept at repository root for Streamlit Community Cloud and Render deployment compatibility).
+- **Install:** `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt` (or `requirements.txt` for production; `requirements.lock` holds exact frozen runtime versions)
+- **Run / Dev:** `.venv/bin/streamlit run app.py` (serves on `http://localhost:8501`)
+- **Test (Full / Single):** `.venv/bin/pytest -v` / `.venv/bin/pytest tests/test_app_smoke.py -k test_landing_renders_cleanly -v`
+- **Lint / Format / Typecheck:** `<!-- TODO (Phase 3): Add formatter/linter/typecheck commands -->`
 
 ---
 
 ## Architecture & Gotchas
 
-> *Agent task (Phase 0–2): Document only non-obvious layout details, coupling risks, or constraints that an agent cannot easily infer by reading the code.*
-
-- `<!-- TODO: Note external services, required env vars, generated directories, or fragile prototype assumptions here -->`
+- **Run from repository root:** `load_data()` in `app.py` defaults to `PHAGESCOPE_DATASET_PATH` (or `LitSift_Extracted_Dataset.csv` relative to CWD; see `.env.example`), so the app and tests expect the repository root as working directory unless overridden.
+- **Top-level Streamlit execution in `app.py`:** `st.set_page_config()`, `df = load_data()`, and UI calls run at import time. Use `streamlit.testing.v1.AppTest` for app tests rather than importing `app` directly before Phase 2 modularization.
+- **No runtime secrets or backend API calls:** The app requires no `.env` secrets or external API tokens; `fonts.googleapis.com`, `doi.org`, and `ncbi.nlm.nih.gov` appear only as CSS/client-side hyperlinks.
+- **Streamlit server config:** `.streamlit/config.toml` sets `headless = true`, `enableCORS = false`, `enableXsrfProtection = true`.
+- **Line endings:** `app.py` currently uses CRLF (`\r\n`) line endings.
