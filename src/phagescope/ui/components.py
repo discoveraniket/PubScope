@@ -1,6 +1,7 @@
 """Reusable Streamlit UI components for PhageScope."""
 
 import streamlit as st
+
 from phagescope.config import MODE_ICONS, MODE_NEXT
 
 
@@ -29,7 +30,8 @@ def set_browse_all() -> None:
 def render_header_and_search(search_suggestions: list[str], is_searching: bool) -> None:
     """Render the PhageScope branding header and autocomplete search bar."""
     if is_searching:
-        st.markdown("""
+        st.markdown(
+            """
         <div style="display: flex; align-items: center; gap: 10px; padding: 4px 0 10px 0;">
             <svg width="26" height="26" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="color: #0284c7; flex-shrink: 0;">
                 <polygon points="18,2 25.5,6.5 25.5,14.5 18,18.5 10.5,14.5 10.5,6.5" fill="rgba(2, 132, 199, 0.2)" stroke-width="2" />
@@ -46,9 +48,12 @@ def render_header_and_search(search_suggestions: list[str], is_searching: bool) 
             </svg>
             <span style="font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em;">PhageScope</span>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
     else:
-        st.markdown("""
+        st.markdown(
+            """
         <div style="text-align: center; padding: 36px 16px 14px 16px;">
             <svg width="46" height="46" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="color: #0284c7; margin-bottom: 8px;">
                 <polygon points="18,2 25.5,6.5 25.5,14.5 18,18.5 10.5,14.5 10.5,6.5" fill="rgba(2, 132, 199, 0.2)" stroke-width="2" />
@@ -67,7 +72,9 @@ def render_header_and_search(search_suggestions: list[str], is_searching: bool) 
                 PhageScope
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
     current_selection = st.session_state.get("selected_query")
     if current_selection == "__ALL__":
@@ -115,11 +122,14 @@ def render_landing_page(total_phages: int) -> None:
     st.button(f"🔍 Or browse all {total_phages} phages in catalog →", key="browse_all_landing", on_click=set_browse_all)
     st.markdown("</div>", unsafe_allow_html=True)
 
-    st.markdown("""
+    st.markdown(
+        """
     <div style="text-align: center; color: var(--text-muted); font-size: 0.95rem; max-width: 580px; margin: 34px auto 0 auto; line-height: 1.55;">
         Search peer-reviewed bacteriophages by bacterial pathogen, accession, or keyword to find <b>where and whom to contact</b> to acquire live phage samples or MTAs.
     </div>
     <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border-color); opacity: 0.85;">
         Curated across peer-reviewed studies on clinical MDR isolates · Direct DOI author links & GenBank accessions
     </div>
-    """, unsafe_allow_html=True)
+    """,
+        unsafe_allow_html=True,
+    )

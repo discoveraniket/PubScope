@@ -1,6 +1,7 @@
 """Dataset loading, parsing, normalization, and search helpers."""
 
 import re
+
 import pandas as pd
 import streamlit as st
 
@@ -24,13 +25,13 @@ def parse_genome_size(val):
     s = str(val).lower().strip()
     if "not reported" in s or "none" in s or "-" == s:
         return None
-    m = re.search(r'(\d{1,3}(?:,\d{3})+|[0-9]+(?:\.[0-9]+)?)', s)
+    m = re.search(r"(\d{1,3}(?:,\d{3})+|[0-9]+(?:\.[0-9]+)?)", s)
     if not m:
         return None
-    num_str = m.group(1).replace(',', '')
+    num_str = m.group(1).replace(",", "")
     try:
         num = float(num_str)
-        if 'kb' in s:
+        if "kb" in s:
             num *= 1000
         return num
     except ValueError:
@@ -44,7 +45,7 @@ def parse_gc(val):
     s = str(val).lower().strip()
     if "not reported" in s or "-" == s:
         return None
-    m = re.search(r'([0-9]+(?:\.[0-9]+)?)', s)
+    m = re.search(r"([0-9]+(?:\.[0-9]+)?)", s)
     if not m:
         return None
     try:
@@ -87,10 +88,9 @@ def load_data(csv_path: str = DEFAULT_DATASET_PATH) -> pd.DataFrame:
     df["DOI_URL"] = df["Article DOI"].apply(format_doi_url)
     df["NCBI_URL"] = df["Phage Genome Accession/Bioproject"].apply(extract_accession_link)
 
-    df["_search_corpus"] = (
-        df.apply(lambda row: " ".join(str(val) for val in row.values if pd.notna(val)), axis=1)
-        .str.lower()
-    )
+    df["_search_corpus"] = df.apply(
+        lambda row: " ".join(str(val) for val in row.values if pd.notna(val)), axis=1
+    ).str.lower()
     return df
 
 
@@ -98,7 +98,7 @@ def search_dataframe(data_df: pd.DataFrame, query: str) -> pd.DataFrame:
     """Filter dataset rows where all whitespace-separated query tokens match _search_corpus."""
     if not query or not query.strip() or query == "__ALL__":
         return data_df.copy()
-    words = [w.strip().lower() for w in re.split(r'\s+', query.strip()) if w.strip()]
+    words = [w.strip().lower() for w in re.split(r"\s+", query.strip()) if w.strip()]
     if not words:
         return data_df.copy()
     mask = pd.Series(True, index=data_df.index)
@@ -110,34 +110,38 @@ def search_dataframe(data_df: pd.DataFrame, query: str) -> pd.DataFrame:
 def build_search_suggestions(df: pd.DataFrame) -> list[str]:
     """Build deduplicated autocomplete suggestions from dataset columns and common keywords."""
     hosts_raw = [
-        h.strip()
-        for h in df["Host Bacterial Species"].dropna().unique()
-        if h.strip() and not h.startswith("Not")
+        h.strip() for h in df["Host Bacterial Species"].dropna().unique() if h.strip() and not h.startswith("Not")
     ]
     hosts = []
     for h_entry in hosts_raw:
-        for part in re.split(r'[\n•]+', h_entry):
+        for part in re.split(r"[\n•]+", h_entry):
             cleaned_h = part.strip()
             if cleaned_h and not cleaned_h.startswith("Not"):
                 hosts.append(cleaned_h)
     hosts = sorted(set(hosts))
 
-    phages = sorted(
-        [p.strip() for p in df["Phage Name"].dropna().unique() if p.strip() and not p.startswith("Not")]
-    )
+    phages = sorted([p.strip() for p in df["Phage Name"].dropna().unique() if p.strip() and not p.startswith("Not")])
     places = sorted(
-        [pl.strip() for pl in df["Place of Sample collection"].dropna().unique() if pl.strip() and not pl.startswith("Not")]
+        [
+            pl.strip()
+            for pl in df["Place of Sample collection"].dropna().unique()
+            if pl.strip() and not pl.startswith("Not")
+        ]
     )
     samples = sorted(
         [s.strip() for s in df["Phage isolation Sample"].dropna().unique() if s.strip() and not s.startswith("Not")]
     )
-    accessions = sorted({
-        format_genbank_accession(a)
-        for a in df["Phage Genome Accession/Bioproject"].dropna().unique()
-        if format_genbank_accession(a) != "Not deposited"
-    })
+    accessions = sorted(
+        {
+            format_genbank_accession(a)
+            for a in df["Phage Genome Accession/Bioproject"].dropna().unique()
+            if format_genbank_accession(a) != "Not deposited"
+        }
+    )
     authors = (
-        sorted([a.strip() for a in df["Corresponding Author"].dropna().unique() if a.strip() and not a.startswith("Not")])
+        sorted(
+            [a.strip() for a in df["Corresponding Author"].dropna().unique() if a.strip() and not a.startswith("Not")]
+        )
         if "Corresponding Author" in df.columns
         else []
     )

@@ -2,6 +2,7 @@
 
 import html
 import re
+
 import pandas as pd
 
 
@@ -20,7 +21,7 @@ def parse_host_species(val) -> list[str]:
     if not is_reported(val):
         return []
     s = str(val).strip()
-    parts = [re.sub(r'^[\s•\-\*]+', '', p).strip() for p in re.split(r'[\n;]+|•', s)]
+    parts = [re.sub(r"^[\s•\-\*]+", "", p).strip() for p in re.split(r"[\n;]+|•", s)]
     return [p for p in parts if p]
 
 
@@ -28,7 +29,7 @@ def format_details_val(val) -> str:
     """Render single values safely and convert bulleted/multi-line entries into clean HTML lists."""
     s = str(val).strip()
     if "•" in s or "\n" in s:
-        items = [re.sub(r'^[\s•\-\*]+', '', line).strip() for line in re.split(r'[\n•]+', s)]
+        items = [re.sub(r"^[\s•\-\*]+", "", line).strip() for line in re.split(r"[\n•]+", s)]
         items = [item for item in items if item]
         if len(items) > 1:
             lis = "".join(f"<li>{html.escape(item)}</li>" for item in items)
@@ -57,11 +58,11 @@ def extract_accession_link(val):
     s = str(val).strip()
     if not s or s.lower() in ["not reported", "-", "none"]:
         return None
-    match_acc = re.search(r'\b([A-Z]{1,2}[0-9]{5,8}(?:\.[0-9]+)?)\b', s)
+    match_acc = re.search(r"\b([A-Z]{1,2}[0-9]{5,8}(?:\.[0-9]+)?)\b", s)
     if match_acc:
         acc = match_acc.group(1)
         return f"https://www.ncbi.nlm.nih.gov/nuccore/{acc}"
-    match_prj = re.search(r'\b(PRJNA[0-9]+)\b', s)
+    match_prj = re.search(r"\b(PRJNA[0-9]+)\b", s)
     if match_prj:
         return f"https://www.ncbi.nlm.nih.gov/bioproject/{match_prj.group(1)}"
     return None
@@ -74,7 +75,7 @@ def format_genbank_accession(val):
     s = str(val).strip()
     if not s or s.lower() in ["not reported", "-", "none"]:
         return "Not deposited"
-    match_acc = re.search(r'\b([A-Z]{1,2}[0-9]{5,8}(?:\.[0-9]+)?)\b', s)
+    match_acc = re.search(r"\b([A-Z]{1,2}[0-9]{5,8}(?:\.[0-9]+)?)\b", s)
     if match_acc:
         return match_acc.group(1)
     return s
@@ -99,8 +100,8 @@ def format_burst_size(val):
     if not s or s.lower() in ["not reported", "-", "none"]:
         return "Not reported"
     cleaned = re.sub(
-        r'\s*(?:PFU\s*/\s*cell|PFU\s+per\s+cell|phages?\s*/\s*cell)\b',
-        '',
+        r"\s*(?:PFU\s*/\s*cell|PFU\s+per\s+cell|phages?\s*/\s*cell)\b",
+        "",
         s,
         flags=re.IGNORECASE,
     ).strip()

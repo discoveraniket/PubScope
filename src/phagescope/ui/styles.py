@@ -44,7 +44,6 @@ def get_theme_css(theme_mode: str) -> str:
             background-color: var(--bg-main) !important;
         }
         """
-        plotly_template = "plotly_dark"
     elif theme_mode == "Light":
         theme_css = """
         :root {
@@ -83,7 +82,6 @@ def get_theme_css(theme_mode: str) -> str:
             color: var(--text-main) !important;
         }
         """
-        plotly_template = "plotly_white"
     else:  # System Default
         theme_css = """
         :root {

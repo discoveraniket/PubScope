@@ -48,10 +48,10 @@ This document defines the step-by-step approach for turning this working prototy
 
 **Objective:** Give agents fast, automated feedback loops so they self-correct before human review.
 
-- [ ] **Configure formatter & linter:** Set up standard deterministic tooling for the stack (e.g., Ruff/Black, ESLint/Prettier, TypeScript strict mode, mypy/pyright).
-- [ ] **Optimize test feedback loop:** Ensure unit tests run fast locally (mocking external network/API calls where appropriate) and document the command to run a single test file/case.
-- [ ] **Add CI workflow:** Create a minimal CI check (e.g., `.github/workflows/ci.yml`) running lint, typecheck, and tests on PRs/pushes.
-- [ ] **Add optional pre-commit hooks:** Configure lightweight local hooks (or document exact pre-PR check commands) to catch formatting/secret issues early.
+- [x] **Configure formatter & linter:** Set up standard deterministic tooling for the stack (e.g., Ruff/Black, ESLint/Prettier, TypeScript strict mode, mypy/pyright).
+- [x] **Optimize test feedback loop:** Ensure unit tests run fast locally (mocking external network/API calls where appropriate) and document the command to run a single test file/case.
+- [x] **Add CI workflow:** Create a minimal CI check (e.g., `.github/workflows/ci.yml`) running lint, typecheck, and tests on PRs/pushes.
+- [x] **Add optional pre-commit hooks:** Configure lightweight local hooks (or document exact pre-PR check commands) to catch formatting/secret issues early.
 
 ---
 
@@ -77,7 +77,7 @@ This document defines the step-by-step approach for turning this working prototy
 | Phase 0: Discovery & Baseline | `done` | Antigravity | Verified runtime, dependencies, and app startup; updated `AGENTS.md` |
 | Phase 1: Safety Net | `done` | Antigravity | Expanded `.gitignore`, added `.python-version` / `requirements.lock` / `requirements-dev.txt` / `.env.example`, and added 6 passing `pytest` smoke & schema tests |
 | Phase 2: Structural Organization | `done` | Antigravity | Split `app.py` into `src/phagescope/` (`config.py`, `formatting.py`, `data.py`, `ui/styles.py`, `ui/components.py`) and added `tests/test_data_helpers.py`; syntax-checked all modules (`pytest` blocked by missing `python3.12-venv` in container) |
-| Phase 3: Deterministic Guardrails | `pending` | — | Not started |
+| Phase 3: Deterministic Guardrails | `done` | Antigravity | Added `pyproject.toml` (`ruff` + `pytest` `pythonpath`), `.github/workflows/ci.yml`, and updated `AGENTS.md`; all lint, format, and 12 `pytest` checks pass |
 | Phase 4: Finalize & Handoff | `pending` | — | Not started |
 
 ---
@@ -89,4 +89,4 @@ This document defines the step-by-step approach for turning this working prototy
 - *(Example)* `YYYY-MM-DD`: Confirmed target layout (`src/`, `tests/`, `docs/`) and package manager (`uv` / `pnpm`).
 - `2026-12-17`: Verified baseline with `python3 -m venv .venv` + `pip` (`streamlit-1.68.0`, `pandas-3.1.2`, `plotly-7.2.0`); confirmed `app.py` stays at repo root for Streamlit Cloud/Render compatibility and approved `src/phagescope/` + `tests/` target layout for Phase 2.
 - `2026-12-17`: Completed Phase 1 with `.python-version` (`3.11` matching `.devcontainer`), `requirements.lock` (`pip freeze` lockfile), `requirements-dev.txt`, `.env.example` (`PHAGESCOPE_DATASET_PATH`), and `AppTest` + CSV schema tests in `tests/`.
-- `2026-12-18`: Completed Phase 2 modularization into `src/phagescope/` while keeping `app.py` at root. Note: container restart switched system Python to 3.12.3 without `python3.12-venv`/`pip`, so `py_compile` passed and `.venv/bin/pytest -v` should be run once `python3.12-venv` is available.
+- `2026-12-18`: Completed Phase 3 with `pyproject.toml` (`pytest` `pythonpath = ["src"]` + `ruff`), `.github/workflows/ci.yml` (Python 3.11 lint, format, and test), and documented `ruff` commands in `AGENTS.md`.

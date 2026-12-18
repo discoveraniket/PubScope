@@ -1,20 +1,14 @@
 """Unit tests for pure data parsing, formatting, and search helpers."""
 
-import sys
-from pathlib import Path
 import pandas as pd
 
-_SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
-if _SRC_DIR not in sys.path:
-    sys.path.insert(0, _SRC_DIR)
-
-from phagescope.data import (  # noqa: E402
+from phagescope.data import (
     normalize_phage_type,
     parse_gc,
     parse_genome_size,
     search_dataframe,
 )
-from phagescope.formatting import (  # noqa: E402
+from phagescope.formatting import (
     extract_accession_link,
     format_burst_size,
     format_doi_url,
@@ -62,10 +56,12 @@ def test_host_and_burst_formatters():
 
 
 def test_search_dataframe_multi_token():
-    df = pd.DataFrame({
-        "Phage Name": ["Sfin-2", "Kpn-1"],
-        "_search_corpus": ["sfin-2 shigella flexneri india", "kpn-1 klebsiella mumbai"],
-    })
+    df = pd.DataFrame(
+        {
+            "Phage Name": ["Sfin-2", "Kpn-1"],
+            "_search_corpus": ["sfin-2 shigella flexneri india", "kpn-1 klebsiella mumbai"],
+        }
+    )
     assert len(search_dataframe(df, "shigella india")) == 1
     assert len(search_dataframe(df, "__ALL__")) == 2
     assert len(search_dataframe(df, "nonexistent")) == 0

@@ -31,7 +31,7 @@
 - **Install:** `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt` (or `requirements.txt` for production; `requirements.lock` holds exact frozen runtime versions)
 - **Run / Dev:** `.venv/bin/streamlit run app.py` (serves on `http://localhost:8501`)
 - **Test (Full / Single):** `.venv/bin/pytest -v` / `.venv/bin/pytest tests/test_app_smoke.py -k test_landing_renders_cleanly -v`
-- **Lint / Format / Typecheck:** `<!-- TODO (Phase 3): Add formatter/linter/typecheck commands -->`
+- **Lint / Format / Typecheck:** `.venv/bin/ruff check .` / `.venv/bin/ruff format --check .` (configured in `pyproject.toml`)
 
 ---
 

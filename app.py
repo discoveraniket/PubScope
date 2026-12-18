@@ -8,6 +8,7 @@ if _SRC_DIR not in sys.path:
 import html
 import math
 import urllib.parse
+
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -68,22 +69,35 @@ else:
     # =====================================================
     # CLINICAL RESULTS VIEW (DOCTOR-FIRST)
     # =====================================================
-    is_browse_all = (active_query == "__ALL__")
+    is_browse_all = active_query == "__ALL__"
     filtered_df = search_dataframe(df, active_query)
 
     # Results Header
     if is_browse_all:
-        st.markdown(f"<div style='font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: var(--text-main);'>Showing all <b>{len(filtered_df)}</b> phages in catalog</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: var(--text-main);'>Showing all <b>{len(filtered_df)}</b> phages in catalog</div>",
+            unsafe_allow_html=True,
+        )
     else:
-        st.markdown(f"<div style='font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: var(--text-main);'>Showing <b>{len(filtered_df)}</b> candidate phages for: <span style='color: #0284c7;'>`{active_query}`</span></div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: var(--text-main);'>Showing <b>{len(filtered_df)}</b> candidate phages for: <span style='color: #0284c7;'>`{active_query}`</span></div>",
+            unsafe_allow_html=True,
+        )
 
     if filtered_df.empty:
-        st.info(f"No phages found matching `{active_query}`. Try selecting another host bacteria, phage, or GenBank accession from the suggestions.")
+        st.info(
+            f"No phages found matching `{active_query}`. Try selecting another host bacteria, phage, or GenBank accession from the suggestions."
+        )
         empty_col1, empty_col2 = st.columns(2)
         with empty_col1:
             st.button("✕ Clear Search", key="empty_clear_btn", on_click=reset_search, use_container_width=True)
         with empty_col2:
-            st.button(f"🔍 Browse All {len(df)} Phages", key="empty_browse_all_btn", on_click=set_browse_all, use_container_width=True)
+            st.button(
+                f"🔍 Browse All {len(df)} Phages",
+                key="empty_browse_all_btn",
+                on_click=set_browse_all,
+                use_container_width=True,
+            )
     else:
         # Pagination
         PAGE_SIZE = 8
@@ -109,7 +123,7 @@ else:
                     options=list(range(1, total_pages + 1)),
                     format_func=lambda x: f"Page {x} of {total_pages}",
                     label_visibility="collapsed",
-                    key="results_page_selector"
+                    key="results_page_selector",
                 )
             start_idx = (current_page - 1) * PAGE_SIZE
             end_idx = min(start_idx + PAGE_SIZE, total_items)
@@ -132,13 +146,13 @@ else:
             '<polygon points="13.5,27 22.5,27 23.5,28.5 12.5,28.5" fill="currentColor" stroke-width="1" />'
             '<polyline points="13.5,28 7,26 3,34" stroke-width="1.9" />'
             '<polyline points="22.5,28 29,26 33,34" stroke-width="1.9" />'
-            '</svg>'
+            "</svg>"
         )
         mail_icon_svg = (
             '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">'
             '<rect width="20" height="16" x="2" y="4" rx="2" />'
             '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />'
-            '</svg>'
+            "</svg>"
         )
         doc_icon_svg = (
             '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">'
@@ -146,30 +160,31 @@ else:
             '<polyline points="14 2 14 8 20 8" />'
             '<line x1="16" y1="13" x2="8" y2="13" />'
             '<line x1="16" y1="17" x2="8" y2="17" />'
-            '</svg>'
+            "</svg>"
         )
         chevron_icon_svg = (
             '<svg class="drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
             '<polyline points="9 18 15 12 9 6" />'
-            '</svg>'
+            "</svg>"
         )
         flask_icon_svg = (
             '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">'
             '<path d="M9 3h6" />'
             '<path d="M10 3v6.17a2 2 0 0 1-.51 1.34L4.2 16.4A2 2 0 0 0 5.69 19.7h12.62a2 2 0 0 0 1.49-3.3l-5.29-5.89A2 2 0 0 1 14 9.17V3" />'
-            '</svg>'
+            "</svg>"
         )
 
         # Render Phage Cards (Minimalist, Clinician-Researcher Bridge Design)
-        for idx, row in page_records.iterrows():
+        for _idx, row in page_records.iterrows():
             phage_name = str(row.get("Phage Name", "Unnamed Phage")).strip()
             host_list = parse_host_species(row.get("Host Bacterial Species", ""))
             host_name_plain = ", ".join(host_list) if host_list else "the target bacterial pathogen"
             host_row_html = (
                 '<div class="host-row"><span class="host-row-label">Host</span>'
                 + "".join(f'<span class="host-chip">{html.escape(h)}</span>' for h in host_list)
-                + '</div>'
-                if host_list else ""
+                + "</div>"
+                if host_list
+                else ""
             )
 
             challenge_host = str(row.get("Experimental / Challenge Host", "Not reported")).strip()
@@ -187,7 +202,7 @@ else:
                 badge_html = (
                     f'<div><span class="badge">'
                     f'<span class="badge-dot" style="background-color: {dot_color};"></span>'
-                    f'{html.escape(p_type)}</span></div>'
+                    f"{html.escape(p_type)}</span></div>"
                 )
             else:
                 badge_html = ""
@@ -198,7 +213,9 @@ else:
             doi_url = str(raw_doi_url).strip() if pd.notna(raw_doi_url) and is_reported(raw_doi_url) else ""
             doi_raw = row.get("Article DOI", "")
             raw_genbank_url = row.get("NCBI_URL")
-            genbank_url = str(raw_genbank_url).strip() if pd.notna(raw_genbank_url) and is_reported(raw_genbank_url) else ""
+            genbank_url = (
+                str(raw_genbank_url).strip() if pd.notna(raw_genbank_url) and is_reported(raw_genbank_url) else ""
+            )
             accession_raw = row.get("Phage Genome Accession/Bioproject", "Not reported")
             acc_display = format_genbank_accession(accession_raw)
 
@@ -241,24 +258,27 @@ else:
             )
             mailto_link = f"mailto:{author_email}?subject={email_subject}&body={email_body}"
 
-            contact_btn_html = f'<a href="{mailto_link}" class="contact-cta-button">{mail_icon_svg}<span>Contact Author</span></a>'
+            contact_btn_html = (
+                f'<a href="{mailto_link}" class="contact-cta-button">{mail_icon_svg}<span>Contact Author</span></a>'
+            )
             doi_btn_html = (
                 f'<a href="{html.escape(doi_url, quote=True)}" target="_blank" class="secondary-link-btn">{doc_icon_svg}<span>DOI ↗</span></a>'
-                if doi_url else ''
+                if doi_url
+                else ""
             )
 
             # Author + Contact CTA paired together in one cohesive band
             display_author = html.escape(author_name) if author_name else "Available via study DOI"
-            inst_html = f'<div class="author-inst-text">{html.escape(author_inst)}</div>' if author_inst else ''
+            inst_html = f'<div class="author-inst-text">{html.escape(author_inst)}</div>' if author_inst else ""
             author_contact_html = (
                 f'<div class="author-contact-row">'
                 f'<div class="author-info-block">'
                 f'<span class="meta-block-label">Corresponding Author</span>'
                 f'<div class="author-name-line"><span>{display_author}</span>{orcid_inline}</div>'
-                f'{inst_html}'
-                f'</div>'
+                f"{inst_html}"
+                f"</div>"
                 f'<div class="author-cta-wrap">{contact_btn_html}</div>'
-                f'</div>'
+                f"</div>"
             )
 
             # Flexible horizontal Record strip (DOI + GenBank chips, dynamically omitting missing items)
@@ -278,19 +298,20 @@ else:
 
             record_strip_html = (
                 f'<div class="record-strip"><span class="host-row-label">Record</span>{"".join(record_chips)}</div>'
-                if record_chips else ""
+                if record_chips
+                else ""
             )
 
             # Virology & Growth Parameters for in-card drawer (dynamically skip unreported fields)
-            temp = strip_unit_suffix(row.get("Optimal Temperature (°C)", "Not reported"), r'\s*°?\s*C\b')
+            temp = strip_unit_suffix(row.get("Optimal Temperature (°C)", "Not reported"), r"\s*°?\s*C\b")
             ph_val = row.get("Optimal pH", "Not reported")
             burst = format_burst_size(row.get("Burst size (phage/infected bacterium)", "Not reported"))
-            latent = strip_unit_suffix(row.get("Latent period (min)", "Not reported"), r'\s*(?:min|minutes?)\b')
+            latent = strip_unit_suffix(row.get("Latent period (min)", "Not reported"), r"\s*(?:min|minutes?)\b")
             plaque_char = row.get("Phage's Plaque characteristics/Shape", "Not reported")
             morphology = row.get("Phage TEM dimensions/Capsid morphology", "Not reported")
             similarity = row.get("Phage TEM shows structural similarity with", "Not reported")
-            g_size = strip_unit_suffix(row.get("Phage Genome size (bp)", "Not reported"), r'\s*bp\b')
-            gc_val = strip_unit_suffix(row.get("Phage GC content (%)", "Not reported"), r'\s*%')
+            g_size = strip_unit_suffix(row.get("Phage Genome size (bp)", "Not reported"), r"\s*bp\b")
+            gc_val = strip_unit_suffix(row.get("Phage GC content (%)", "Not reported"), r"\s*%")
             moi_val = row.get("Optimal MOI", "Not reported")
 
             drawer_fields = [
@@ -313,43 +334,47 @@ else:
                 f'<div class="details-item">'
                 f'<span class="details-label">{html.escape(label)}</span>'
                 f'<span class="details-val">{format_details_val(val)}</span>'
-                f'</div>'
+                f"</div>"
                 for label, val in drawer_fields
                 if is_reported(val)
             )
             drawer_html = (
                 f'<details class="card-details-drawer">'
-                f'<summary>{chevron_icon_svg}{flask_icon_svg}<span>Lab Kinetics &amp; Virology Parameters</span></summary>'
+                f"<summary>{chevron_icon_svg}{flask_icon_svg}<span>Lab Kinetics &amp; Virology Parameters</span></summary>"
                 f'<div class="card-details-content">'
                 f'<div class="details-grid">{drawer_items_html}</div>'
-                f'</div>'
-                f'</details>'
-                if drawer_items_html else ""
+                f"</div>"
+                f"</details>"
+                if drawer_items_html
+                else ""
             )
 
             card_html = (
                 f'<div class="clinician-card">'
                 f'<div class="card-top-row">'
-                f'<div>'
+                f"<div>"
                 f'<div class="card-phage-title">{phage_icon_svg}<span>{html.escape(phage_name)}</span></div>'
-                f'{host_row_html}'
-                f'</div>'
-                f'{badge_html}'
-                f'</div>'
-                f'{author_contact_html}'
-                f'{record_strip_html}'
-                f'{drawer_html}'
-                f'</div>'
+                f"{host_row_html}"
+                f"</div>"
+                f"{badge_html}"
+                f"</div>"
+                f"{author_contact_html}"
+                f"{record_strip_html}"
+                f"{drawer_html}"
+                f"</div>"
             )
             st.markdown(card_html, unsafe_allow_html=True)
 
         # Bottom page navigation (synced with top selector)
         if total_pages > 1:
+
             def go_prev_page():
                 st.session_state["results_page_selector"] = max(1, st.session_state.get("results_page_selector", 1) - 1)
 
             def go_next_page(max_p=total_pages):
-                st.session_state["results_page_selector"] = min(max_p, st.session_state.get("results_page_selector", 1) + 1)
+                st.session_state["results_page_selector"] = min(
+                    max_p, st.session_state.get("results_page_selector", 1) + 1
+                )
 
             st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
             b_prev, b_info, b_next = st.columns([1, 2, 1], vertical_alignment="center")
@@ -382,13 +407,13 @@ else:
         st.markdown("<br>", unsafe_allow_html=True)
         dl_col1, dl_col2 = st.columns(2)
         with dl_col1:
-            csv_matches = filtered_df.to_csv(index=False).encode('utf-8')
+            csv_matches = filtered_df.to_csv(index=False).encode("utf-8")
             st.download_button(
                 label="📥 Export Matching Phages (CSV)",
                 data=csv_matches,
                 file_name=f"PhageScope_{active_query}_candidates.csv",
                 mime="text/csv",
-                use_container_width=True
+                use_container_width=True,
             )
         with dl_col2:
             if st.button("← Back to Search", key="back_to_search_btn", use_container_width=True):
@@ -409,7 +434,7 @@ else:
                 title="Bacterial Host Frequency",
                 color="Count",
                 color_continuous_scale="Blues",
-                template=plotly_template
+                template=plotly_template,
             )
             fig_hosts.update_layout(yaxis=dict(autorange="reversed"), margin=dict(l=10, r=10, t=35, b=20), height=300)
             st.plotly_chart(fig_hosts, use_container_width=True)

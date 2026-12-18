@@ -2,8 +2,8 @@
 
 import os
 from pathlib import Path
-import pandas as pd
 
+import pandas as pd
 
 REQUIRED_COLUMNS = {
     "Article DOI",
