@@ -8,7 +8,7 @@ from phagescope.config import MODE_ICONS, MODE_NEXT
 def render_theme_toggle(theme_mode: str) -> None:
     """Render the floating top-right theme cycle button."""
     current_icon = MODE_ICONS.get(theme_mode, ":material/contrast:")
-    if st.button("", icon=current_icon, key="theme_cycle_btn", help=f"Theme: {theme_mode} · Click to cycle"):
+    if st.button("", icon=current_icon, key="theme_cycle_btn"):
         st.session_state["theme_mode"] = MODE_NEXT.get(theme_mode, "System")
         st.rerun()
 
