@@ -715,6 +715,49 @@ def get_theme_css(theme_mode: str) -> str:
         opacity: 1 !important;
         color: var(--text-main) !important;
     }}
+
+    /* About dialog (st.dialog): Streamlit renders dialogs in a portal that
+       uses its own built-in theme colors, not ours — so the panel stayed
+       fixed while the app theme changed. Drive every surface from our
+       live CSS variables so it re-themes instantly on toggle. */
+    div[data-testid="stDialog"] > div:first-child {{
+        background-color: rgba(0, 0, 0, 0.45) !important;
+    }}
+    div[data-testid="stDialogContent"] {{
+        background-color: var(--bg-card) !important;
+        color: var(--text-main) !important;
+        border: 1px solid var(--border-color) !important;
+        box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.35) !important;
+    }}
+    div[data-testid="stDialogHeader"] {{
+        background-color: var(--bg-card) !important;
+        border-bottom: 1px solid var(--border-color) !important;
+    }}
+    div[data-testid="stDialogHeaderTitle"] p,
+    div[data-testid="stDialogContent"] p,
+    div[data-testid="stDialogContent"] li,
+    div[data-testid="stDialogContent"] strong,
+    div[data-testid="stDialogContent"] em {{
+        color: var(--text-main) !important;
+    }}
+    div[data-testid="stDialogContent"] hr {{
+        border-color: var(--border-color) !important;
+    }}
+    div[data-testid="stDialogContent"] a {{
+        color: var(--key-label-color) !important;
+    }}
+    div[data-testid="stDialogContent"] [data-testid="baseButton-default"],
+    div[data-testid="stDialogCloseButtonContainer"] button {{
+        background-color: transparent !important;
+        color: var(--text-muted) !important;
+        border-color: var(--border-color) !important;
+    }}
+    div[data-testid="stDialogContent"] [data-testid="baseButton-default"]:hover,
+    div[data-testid="stDialogCloseButtonContainer"] button:hover {{
+        background-color: var(--card-highlight) !important;
+        color: var(--text-main) !important;
+        border-color: var(--card-border-hover) !important;
+    }}
     </style>
     """
 
