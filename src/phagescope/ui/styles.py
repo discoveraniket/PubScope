@@ -286,8 +286,9 @@ def get_theme_css(theme_mode: str) -> str:
             -webkit-text-fill-color: var(--placeholder-color) !important;
             opacity: 0.85 !important;
         }}
-        /* Dropdown suggestions popover styling */
-        div[data-baseweb="popover"],
+        /* Dropdown suggestions popover styling (scoped to menus only, so it
+           never bleeds into button tooltips rendered in a BaseUI popover) */
+        div[data-baseweb="popover"]:has(ul[data-baseweb="menu"]),
         ul[data-baseweb="menu"],
         li[data-baseweb="menu-item"] {{
             background-color: var(--bg-card) !important;
@@ -298,6 +299,20 @@ def get_theme_css(theme_mode: str) -> str:
         li[data-baseweb="menu-item"]:hover {{
             background-color: var(--card-highlight) !important;
             color: #0284c7 !important;
+        }}
+
+        /* Theme-aware tooltip styling: Streamlit's default tooltip colors are
+           tied to its own theme, not ours, which caused text to vanish into
+           the bubble on theme changes. Force both surfaces from our vars. */
+        div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) {{
+            z-index: 10000 !important;
+        }}
+        [data-testid="stTooltipContent"],
+        [data-testid="stTooltipContent"] p {{
+            background-color: var(--bg-card) !important;
+            color: var(--text-main) !important;
+            border: 1px solid var(--border-color) !important;
+            box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.25) !important;
         }}
         .clinician-card {{
             background: var(--bg-card);
