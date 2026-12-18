@@ -156,5 +156,5 @@ def render_landing_page(total_phages: int) -> None:
 
     _, center_col, _ = st.columns([5, 1, 5])
     with center_col:
-        if st.button("About", key="about_credits_btn", help="About & Credits", type="tertiary"):
+        if st.button("About", key="about_credits_btn", type="tertiary"):
             show_about_dialog()
