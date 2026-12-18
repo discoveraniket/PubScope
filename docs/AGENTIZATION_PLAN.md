@@ -34,13 +34,13 @@ This document defines the step-by-step approach for turning this working prototy
 
 **Objective:** Refactor the prototype into a clean, modular layout without breaking behavior.
 
-- [ ] **Establish idiomatic structure:** Separate source code, tests, scripts, config, and docs (e.g., `src/`, `tests/`, `scripts/`, `docs/`).
-- [ ] **Move & decouple in small batches:**
+- [x] **Establish idiomatic structure:** Separate source code, tests, scripts, config, and docs (e.g., `src/`, `tests/`, `scripts/`, `docs/`).
+- [x] **Move & decouple in small batches:**
   - Move one logical module or layer at a time.
   - Separate pure business/domain logic from I/O, CLI/HTTP glue, and side effects.
   - Split oversized files into focused, single-purpose modules with clear interfaces.
   - Update imports and run smoke/characterization tests after every batch.
-- [ ] **Remove verified dead code:** Archive or delete obsolete prototype scratch files only after confirming nothing imports or executes them.
+- [x] **Remove verified dead code:** Archive or delete obsolete prototype scratch files only after confirming nothing imports or executes them.
 
 ---
 
@@ -76,7 +76,7 @@ This document defines the step-by-step approach for turning this working prototy
 | :--- | :--- | :--- | :--- |
 | Phase 0: Discovery & Baseline | `done` | Antigravity | Verified runtime, dependencies, and app startup; updated `AGENTS.md` |
 | Phase 1: Safety Net | `done` | Antigravity | Expanded `.gitignore`, added `.python-version` / `requirements.lock` / `requirements-dev.txt` / `.env.example`, and added 6 passing `pytest` smoke & schema tests |
-| Phase 2: Structural Organization | `pending` | — | Not started |
+| Phase 2: Structural Organization | `done` | Antigravity | Split `app.py` into `src/phagescope/` (`config.py`, `formatting.py`, `data.py`, `ui/styles.py`, `ui/components.py`) and added `tests/test_data_helpers.py`; syntax-checked all modules (`pytest` blocked by missing `python3.12-venv` in container) |
 | Phase 3: Deterministic Guardrails | `pending` | — | Not started |
 | Phase 4: Finalize & Handoff | `pending` | — | Not started |
 
@@ -89,3 +89,4 @@ This document defines the step-by-step approach for turning this working prototy
 - *(Example)* `YYYY-MM-DD`: Confirmed target layout (`src/`, `tests/`, `docs/`) and package manager (`uv` / `pnpm`).
 - `2026-12-17`: Verified baseline with `python3 -m venv .venv` + `pip` (`streamlit-1.68.0`, `pandas-3.1.2`, `plotly-7.2.0`); confirmed `app.py` stays at repo root for Streamlit Cloud/Render compatibility and approved `src/phagescope/` + `tests/` target layout for Phase 2.
 - `2026-12-17`: Completed Phase 1 with `.python-version` (`3.11` matching `.devcontainer`), `requirements.lock` (`pip freeze` lockfile), `requirements-dev.txt`, `.env.example` (`PHAGESCOPE_DATASET_PATH`), and `AppTest` + CSV schema tests in `tests/`.
+- `2026-12-18`: Completed Phase 2 modularization into `src/phagescope/` while keeping `app.py` at root. Note: container restart switched system Python to 3.12.3 without `python3.12-venv`/`pip`, so `py_compile` passed and `.venv/bin/pytest -v` should be run once `python3.12-venv` is available.

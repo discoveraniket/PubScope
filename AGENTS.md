@@ -38,7 +38,7 @@
 ## Architecture & Gotchas
 
 - **Run from repository root:** `load_data()` in `app.py` defaults to `PHAGESCOPE_DATASET_PATH` (or `LitSift_Extracted_Dataset.csv` relative to CWD; see `.env.example`), so the app and tests expect the repository root as working directory unless overridden.
-- **Top-level Streamlit execution in `app.py`:** `st.set_page_config()`, `df = load_data()`, and UI calls run at import time. Use `streamlit.testing.v1.AppTest` for app tests rather than importing `app` directly before Phase 2 modularization.
+- **Modular package layout:** `app.py` is a thin Streamlit entrypoint that adds `src/` to `sys.path` and imports from `phagescope` (`config.py`, `data.py`, `formatting.py`, `ui/styles.py`, `ui/components.py`). Pure helpers in `phagescope.data` and `phagescope.formatting` can be imported directly in unit tests without triggering Streamlit UI execution.
 - **No runtime secrets or backend API calls:** The app requires no `.env` secrets or external API tokens; `fonts.googleapis.com`, `doi.org`, and `ncbi.nlm.nih.gov` appear only as CSS/client-side hyperlinks.
 - **Streamlit server config:** `.streamlit/config.toml` sets `headless = true`, `enableCORS = false`, `enableXsrfProtection = true`.
 - **Line endings:** `app.py` currently uses CRLF (`\r\n`) line endings.
