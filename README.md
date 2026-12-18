@@ -2,6 +2,10 @@
 
 **Live App:** [pubscope.streamlit.app](https://pubscope.streamlit.app/)
 
+<img width="741" height="419" alt="image" src="https://github.com/user-attachments/assets/172627f2-0c7f-4b95-a477-2ec11b5dc2dc" />
+<img width="492" height="599" alt="image" src="https://github.com/user-attachments/assets/76956b3e-f7ca-49ac-a110-1f0cd7f9c97f" />
+
+
 **PubScope (PhageScope)** is an open-source clinical bacteriophage directory built to help clinicians working with multidrug-resistant (MDR) bacteria quickly find out whether their target pathogen has been tested against a characterized phage—and **whom to contact** to request a live phage sample.
 
 Instead of sifting through scattered open-access literature, clinicians and researchers can search curated, peer-reviewed phage characterizations in seconds, review essential virology and lab kinetics details, and reach the corresponding author or institution directly.
@@ -9,11 +13,11 @@ Instead of sifting through scattered open-access literature, clinicians and rese
 ---
 
 ## Key Features
-- ** Clinician-First Search**: Search by keywords - including host bacterial species, phage name, GenBank accession, isolation source, location.
-- ** Direct Acquisition & Contact Info**: Surface corresponding author details, institution, ORCID, and original publication DOIs to streamline Material Transfer Agreements (MTAs) and sample requests.
-- ** Standardized Phage Profiles**: View lifecycle type, host range, and collapsible lab kinetics & virology parameters (genome size, GC%, burst size, latent period, optimal MOI, temperature, and pH).
-- ** GenBank & Literature Links**: Direct links to GenBank nucleotide/BioProject records and peer-reviewed articles.
-- ** One-Click Export & Analytics**: Download matching candidates as CSV or inspect cohort host distributions.
+- **Clinician-First Search**: Search by keywords - including host bacterial species, phage name, GenBank accession, isolation source, location.
+- **Direct Acquisition & Contact Info**: Surface corresponding author details, institution, ORCID, and original publication DOIs to streamline Material Transfer Agreements (MTAs) and sample requests.
+- **Standardized Phage Profiles**: View lifecycle type, host range, and collapsible lab kinetics & virology parameters (genome size, GC%, burst size, latent period, optimal MOI, temperature, and pH).
+- **GenBank & Literature Links**: Direct links to GenBank nucleotide/BioProject records and peer-reviewed articles.
+- **One-Click Export & Analytics**: Download matching candidates as CSV or inspect cohort host distributions.
 
 ---
 
