@@ -116,6 +116,26 @@ def render_header_and_search(search_suggestions: list[str], is_searching: bool) 
         )
 
 
+@st.dialog("About PhageScope")
+def show_about_dialog() -> None:
+    """Display project credits and maintainer roles."""
+    st.markdown(
+        """
+        **PhageScope** is an open-source clinical bacteriophage directory helping clinicians
+        and researchers identify characterized phages for multidrug-resistant (MDR) pathogens
+        and connect directly with sample holders.
+
+        ---
+
+        **Credits**
+        - **Dr. Adhip Mukhopadhyay** — *Phage & Virology Domain Specialist*
+          Original concept, biology domain expertise, and active biological curation.
+        - **[Aniket Sarkar](https://github.com/discoveraniket)** — *Technical Lead & Developer*
+          Web application design, development, and database maintenance.
+        """
+    )
+
+
 def render_landing_page(total_phages: int) -> None:
     """Render the minimal landing page below the search box."""
     st.markdown("<div style='text-align: center; margin-top: 14px;'>", unsafe_allow_html=True)
@@ -133,3 +153,8 @@ def render_landing_page(total_phages: int) -> None:
     """,
         unsafe_allow_html=True,
     )
+
+    _, center_col, _ = st.columns([5, 1, 5])
+    with center_col:
+        if st.button("", icon=":material/info:", key="about_credits_btn", help="About & Credits", type="tertiary"):
+            show_about_dialog()

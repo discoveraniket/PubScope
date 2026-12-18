@@ -71,3 +71,11 @@ def test_theme_toggle_cycles():
         at.button(key="theme_cycle_btn").click().run()
         assert not at.exception
         assert at.session_state["theme_mode"] == expected
+
+
+def test_about_credits_dialog_on_landing():
+    at = _run_app()
+    about_btn = at.button(key="about_credits_btn")
+    assert about_btn is not None
+    about_btn.click().run()
+    assert not at.exception
