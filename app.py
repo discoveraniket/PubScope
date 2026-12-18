@@ -48,7 +48,7 @@ if "lytic_only" not in st.session_state:
 
 theme_mode = st.session_state["theme_mode"]
 plotly_template = get_plotly_template(theme_mode)
-st.markdown(f"<style>{get_theme_css(theme_mode)}</style>", unsafe_allow_html=True)
+st.markdown(get_theme_css(theme_mode), unsafe_allow_html=True)
 
 try:
     df = load_data()
